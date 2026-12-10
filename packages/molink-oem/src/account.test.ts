@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { ACCESS_TOKEN_SLOT, MolinkAccountService, connectionSlugForGroup, type MolinkConnectionSpec, type MolinkHost, type MolinkProfile } from './account.ts'
+import { ACCESS_TOKEN_SLOT, MolinkAccountService, chooseLiveModels, connectionSlugForGroup, type MolinkConnectionSpec, type MolinkHost, type MolinkProfile } from './account.ts'
 import { clientTokenName, type FetchLike } from './relay.ts'
 
 const TOKEN = 'nap_' + 'b'.repeat(43)
@@ -56,6 +56,7 @@ function fakeRelay() {
         return json({ success: true })
       }
       case 'GET /v1/models': return json({ data: (models[auth.slice(7)] ?? []).map((id) => ({ id })) })
+      case 'POST /v1/chat/completions': return json({ choices: [{ message: { content: 'ok' } }] })
     }
     const reveal = url.pathname.match(/^\/api\/token\/(\d+)\/key$/)
     if (reveal) return json({ success: true, data: { key: String(reveal[1]) } })
@@ -127,5 +128,33 @@ describe('MolinkAccountService', () => {
     expect(connectionSlugForGroup('VIP 组')).toMatch(/^molink-vip-[a-z0-9]+$/)
     expect(connectionSlugForGroup('默认')).not.toBe(connectionSlugForGroup('高级'))
     expect(connectionSlugForGroup('account')).toBe('molink-account-group')
+  })
+})
+
+describe('chooseLiveModels', () => {
+  // Mirrors the live MoLink default group on 2026-12-10: Haiku is listed but has no channel (503).
+  const ids = ['claude-haiku-5-5', 'claude-opus-5-5', 'claude-sonnet-5-5', 'deepseek-flash', 'gpt-6.2-sol']
+  const down = new Set(['claude-haiku-5-5'])
+
+  test('skips a listed model with no live channel for the small model', async () => {
+    const probed: string[] = []
+    const live = await chooseLiveModels(ids, async (m) => (probed.push(m), !down.has(m)))
+    expect(live.defaultModel).toBe('claude-opus-5-5')
+    expect(live.miniModel).toBe('deepseek-flash')
+    expect(live.dead).toEqual(['claude-haiku-5-5'])
+    expect(live.ordered).not.toContain('claude-haiku-5-5')
+    expect(probed).toEqual(['claude-opus-5-5', 'claude-haiku-5-5', 'deepseek-flash'])
+  })
+
+  test('falls back to the next default when the preferred one is down', async () => {
+    const live = await chooseLiveModels(ids, async (m) => m !== 'claude-opus-5-5')
+    expect(live.defaultModel).toBe('claude-sonnet-5-5')
+  })
+
+  test('stops probing after the budget and assumes the rest work', async () => {
+    let calls = 0
+    const live = await chooseLiveModels(ids, async () => (calls++, false), 2)
+    expect(calls).toBe(2)
+    expect(live.defaultModel).toBeDefined()
   })
 })

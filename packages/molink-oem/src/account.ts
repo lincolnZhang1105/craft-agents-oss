@@ -18,6 +18,7 @@ import {
   guessSupportsImages,
   isNonChatModel,
   pickDefaultModel,
+  pickMiniModel,
   type FetchLike,
   type MolinkAccount,
   type MolinkGroup,
@@ -103,6 +104,45 @@ export function toModelDefinitions(ids: string[]): MolinkConnectionSpec['models'
       supportsImages: guessSupportsImages(id),
       supportsThinking: false,
     }))
+}
+
+/**
+ * Picks a default and a small model that actually answer, checking at most `maxProbes` candidates
+ * in preference order. Models that failed the probe are left out of `ordered` (the list the picker
+ * and Craft's small-model choice read); the next refresh re-probes, so they return once a channel
+ * is back.
+ */
+export async function chooseLiveModels(
+  ids: string[],
+  probe: (model: string) => Promise<boolean>,
+  maxProbes = 6,
+): Promise<{ ordered: string[]; defaultModel?: string; miniModel?: string; dead: string[] }> {
+  const dead: string[] = []
+  const alive = new Map<string, boolean>()
+  let probes = 0
+  const check = async (id: string) => {
+    if (!alive.has(id)) {
+      if (probes >= maxProbes) return true // out of budget: assume usable
+      probes++
+      alive.set(id, await probe(id))
+      if (!alive.get(id)) dead.push(id)
+    }
+    return alive.get(id)!
+  }
+  const pickLive = async (pick: (ids: string[]) => string | undefined) => {
+    let pool = ids.filter((id) => !dead.includes(id))
+    while (pool.length > 0) {
+      const candidate = pick(pool)
+      if (!candidate) return undefined
+      if (await check(candidate)) return candidate
+      pool = pool.filter((id) => id !== candidate)
+    }
+    return undefined
+  }
+  const defaultModel = await pickLive(pickDefaultModel)
+  const miniModel = await pickLive(pickMiniModel)
+  const ordered = ids.filter((id) => !dead.includes(id))
+  return { ordered, defaultModel, miniModel, dead }
 }
 
 export class MolinkAccountService {
@@ -192,8 +232,8 @@ export class MolinkAccountService {
     const client = await this.client()
     if (!client) throw new Error('请先登录 MoLink')
     const { key } = await client.ensureGroupKey(group)
-    const ids = await client.listModels(key)
-    const models = toModelDefinitions(ids)
+    const live = await chooseLiveModels(toModelDefinitions(await client.listModels(key)).map((m) => m.id), (m) => client.probeChatModel(key, m))
+    const models = toModelDefinitions(live.ordered)
     const groups = await client.listGroups().catch(() => [] as MolinkGroup[])
     const info = groups.find((g) => g.name === group)
     const spec: MolinkConnectionSpec = {
@@ -202,7 +242,7 @@ export class MolinkAccountService {
       group,
       baseUrl: this.baseUrl(),
       models,
-      defaultModel: pickDefaultModel(models.map((m) => m.id)),
+      defaultModel: live.defaultModel ?? pickDefaultModel(live.ordered),
     }
     await this.host.upsertConnection(spec, key)
     const current = this.host.getDefaultConnection()
@@ -217,9 +257,9 @@ export class MolinkAccountService {
     const key = await this.host.getSecret(slug)
     const client = await this.client()
     if (!key || !client) return []
-    const ids = await client.listModels(key)
-    const models = toModelDefinitions(ids)
-    await this.host.setConnectionModels(slug, models, pickDefaultModel(models.map((m) => m.id)))
+    const live = await chooseLiveModels(toModelDefinitions(await client.listModels(key)).map((m) => m.id), (m) => client.probeChatModel(key, m))
+    const models = toModelDefinitions(live.ordered)
+    await this.host.setConnectionModels(slug, models, live.defaultModel ?? pickDefaultModel(live.ordered))
     this.host.notifyChanged()
     return models.map((m) => m.id)
   }

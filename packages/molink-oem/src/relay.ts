@@ -189,6 +189,26 @@ export class MolinkRelayClient {
   }
 
   /** Models usable with this group's key. */
+  /**
+   * True when `model` answers a 1-token chat request with this key. `/v1/models` lists every
+   * model the group is priced for, including ones with no live channel right now (503), so the
+   * default and the small model are checked before use. Costs at most a few tokens.
+   */
+  async probeChatModel(apiKey: string, model: string): Promise<boolean> {
+    try {
+      const response = await this.fetchImpl(`${this.origin}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model, max_tokens: 1, messages: [{ role: 'user', content: 'hi' }] }),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      })
+      await response.body?.cancel().catch(() => {})
+      return response.ok
+    } catch {
+      return false
+    }
+  }
+
   async listModels(apiKey: string): Promise<string[]> {
     const response = await this.fetchImpl(`${this.origin}/v1/models`, {
       headers: { Authorization: `Bearer ${apiKey}`, Accept: 'application/json' },
@@ -236,7 +256,7 @@ export function pickDefaultModel(models: string[]): string | undefined {
 /** Smallest/fastest chat model for titles and summaries. */
 export function pickMiniModel(models: string[]): string | undefined {
   const chat = models.filter((m) => !isNonChatModel(m))
-  const preferences = [/claude.*haiku/i, /gpt-.*mini/i, /gemini.*flash/i, /deepseek-chat/i]
+  const preferences = [/claude.*haiku/i, /gpt-.*mini/i, /gemini.*flash/i, /deepseek-(chat|flash)/i, /claude.*sonnet/i]
   for (const pattern of preferences) {
     const match = chat.filter((m) => pattern.test(m)).sort().reverse()[0]
     if (match) return match
