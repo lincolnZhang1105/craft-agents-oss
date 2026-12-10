@@ -1,6 +1,8 @@
-appId: com.lukilabs.craft-agent
-productName: Craft Agents
-copyright: Copyright © 2026 Craft Docs Ltd.
+# OEM: MoLink identity (see packages/molink-oem/src/brand.ts). Kept apart from the official
+# Craft Agents so both can be installed side by side and never share data or updates.
+appId: com.getmolinkapi.workbench
+productName: MoLink Workbench
+copyright: Copyright © 2026 MoLink. Based on Craft Agents, Copyright © 2026 Craft Docs Ltd.
 
 electronVersion: "39.2.7"
 
@@ -71,9 +73,10 @@ extraMetadata:
   main: dist/main.cjs
 
 # Auto-update: electron-updater fetches from this URL for update manifests (.yml files)
+# OEM: self-hosted feed; the official feed would "update" users back to Craft Agents.
 publish:
   provider: generic
-  url: https://thecraftagents.com/electron/latest
+  url: https://getmolinkapi.com/downloads/workbench
 
 # Disable ASAR to avoid decompression overhead and click delays
 asar: false
@@ -88,7 +91,7 @@ mac:
     # Required for macOS to list the app under Privacy & Security > Local Network
     # and prompt for permission. Without it the app is silently denied LAN access
     # and never appears in the privacy pane (craft-agents-oss#938).
-    NSLocalNetworkUsageDescription: "Craft Agents uses your local network to reach LAN addresses and devices you ask an agent to access, such as local servers or APIs."
+    NSLocalNetworkUsageDescription: "MoLink Workbench uses your local network to reach LAN addresses and devices you ask an agent to access, such as local servers or APIs."
     # Crafty (spike) asks a browser for the address of the page you called it from. Under the
     # hardened runtime this also needs the apple-events entitlement (build/entitlements.mac.plist).
     NSAppleEventsUsageDescription: "Crafty reads the address of the page you're on when you call it from a browser."
@@ -140,7 +143,7 @@ mac:
     - "!**/resources/bin/win32-*/**"
     - "!**/resources/bin/linux-*/**"
   # Use predictable naming for macOS packages (applies to zip; dmg uses its own config below)
-  artifactName: "Craft-Agents-${arch}.${ext}"
+  artifactName: "MoLink-Workbench-${arch}.${ext}"
   # Code signing & notarization (disabled by default for local builds)
   # To enable: set CSC_LINK, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
   # notarize:
@@ -148,13 +151,13 @@ mac:
 
 dmg:
   # Use predictable naming: Craft-Agents-arm64.dmg, Craft-Agents-x64.dmg
-  artifactName: "Craft-Agents-${arch}.dmg"
+  artifactName: "MoLink-Workbench-${arch}.dmg"
   # Custom background (multi-resolution TIFF with 1x+2x for retina support)
   background: resources/dmg-background.tiff
   # Use app icon as the mounted volume icon in Finder
   icon: resources/icon.icns
   iconSize: 80
-  title: "Craft Agents"
+  title: "MoLink Workbench"
   contents:
     - x: 130
       y: 200
@@ -173,7 +176,7 @@ win:
       arch:
         - x64
   # Use predictable naming: Craft-Agents-x64.exe
-  artifactName: "Craft-Agents-${arch}.${ext}"
+  artifactName: "MoLink-Workbench-${arch}.${ext}"
   files:
     # Exclude binaries for other platforms
     - "!**/resources/bin/darwin-*/**"
@@ -207,16 +210,23 @@ nsis:
   # Bun subprocess cannot read/write files in Program Files due to Windows permissions.
   perMachine: false
   deleteAppDataOnUninstall: true
+  # OEM: Chinese installer UI and a stable shortcut name.
+  installerLanguages:
+    - zh_CN
+    - en_US
+  language: "2052"
+  shortcutName: MoLink Workbench
+  uninstallDisplayName: MoLink Workbench
 
 linux:
   icon: resources/icon.png
   category: Utility
-  maintainer: "Craft Docs Ltd. <support@craft.do>"
+  maintainer: "MoLink <support@getmolinkapi.com>"
   target:
     - target: AppImage
       arch:
         - x64
-  artifactName: "Craft-Agents-${arch}.${ext}"
+  artifactName: "MoLink-Workbench-${arch}.${ext}"
   extraResources:
     - from: node_modules/@anthropic-ai/claude-agent-sdk
       to: app/node_modules/@anthropic-ai/claude-agent-sdk

@@ -30,7 +30,8 @@
     "fflate": "^0.8.2",
     "nice-ticks": "^1.0.2",
     "unified": "^11.0.0",
-    "unist-util-visit": "^5.0.0"
+    "unist-util-visit": "^5.0.0",
+    "@molink/oem": "workspace:*"
   },
   "peerDependencies": {
     "@radix-ui/react-context-menu": ">=2.0.0",

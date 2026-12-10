@@ -5,6 +5,7 @@
  * workspace-specific theme overrides, and CLI tool icon mappings.
  */
 
+import { markLanguageUserPicked } from '@molink/oem/i18n' // OEM
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
@@ -281,7 +282,7 @@ export default function AppearanceSettingsPage() {
           window.electronAPI.getHomeDir(),
         ])
         setToolIcons(mappings)
-        setToolIconsJsonPath(`${homeDir}/.craft-agent/tool-icons/tool-icons.json`)
+        setToolIconsJsonPath(`${homeDir}/.molink-agent/tool-icons/tool-icons.json`)
       } catch (error) {
         console.error('Failed to load tool icon mappings:', error)
       }
@@ -462,6 +463,7 @@ export default function AppearanceSettingsPage() {
                   from: i18n.resolvedLanguage ?? null,
                   to: value,
                 })
+                markLanguageUserPicked(window.localStorage) // OEM: keep the user's pick across the MoLink language repair
                 i18n.changeLanguage(value)
                 window.electronAPI?.changeLanguage?.(value)
               }}

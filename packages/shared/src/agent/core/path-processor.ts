@@ -31,10 +31,10 @@ export { expandPath, normalizePath, pathStartsWith, toPortablePath };
  */
 const CONFIG_FILE_PATTERNS = [
   // Craft Agent configs
-  /\.craft-agent\/.*\/(config|permissions|theme|guide|labels|statuses)\.json$/,
-  /\.craft-agent\/config\.json$/,
-  /\.craft-agent\/preferences\.json$/,
-  /\.craft-agent\/.*\/SKILL\.md$/,
+  /\.molink-agent\/.*\/(config|permissions|theme|guide|labels|statuses)\.json$/,
+  /\.molink-agent\/config\.json$/,
+  /\.molink-agent\/preferences\.json$/,
+  /\.molink-agent\/.*\/SKILL\.md$/,
   // Common config files
   /package\.json$/,
   /tsconfig\.json$/,

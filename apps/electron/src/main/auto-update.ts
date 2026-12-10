@@ -15,6 +15,7 @@
  */
 
 import { autoUpdater } from 'electron-updater'
+import { UPDATE_FEED_URL } from '@molink/oem/brand' // OEM
 import { app, BrowserWindow } from 'electron'
 import { platform } from 'os'
 import * as path from 'path'
@@ -159,6 +160,10 @@ autoUpdater.autoDownload = true
 
 // Install on app quit (if update is downloaded but user hasn't clicked "Restart")
 autoUpdater.autoInstallOnAppQuit = true
+
+// OEM: pin the MoLink feed at runtime as well, so a stale or tampered
+// app-update.yml can never point the app back at the official Craft feed.
+autoUpdater.setFeedURL({ provider: 'generic', url: UPDATE_FEED_URL })
 
 // Use the logger for electron-updater internal logging
 autoUpdater.logger = {

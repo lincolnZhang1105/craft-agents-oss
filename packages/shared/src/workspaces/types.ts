@@ -5,7 +5,7 @@
  * is scoped to a workspace.
  *
  * Directory structure:
- * ~/.craft-agent/workspaces/{slug}/
+ * ~/.molink-agent/workspaces/{slug}/
  *   ├── config.json      - Workspace settings
  *   ├── sources/         - Data sources (MCP, API, local)
  *   └── sessions/        - Conversation sessions

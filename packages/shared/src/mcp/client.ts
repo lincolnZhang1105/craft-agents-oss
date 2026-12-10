@@ -123,7 +123,7 @@ export class CraftMcpClient implements PoolClient {
 
   constructor(config: McpClientConfig) {
     this.client = new Client({
-      name: 'craft-agent',
+      name: 'molink-workbench',
       version: '1.0.0',
     });
 

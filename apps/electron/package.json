@@ -1,14 +1,14 @@
 {
-  "name": "@craft-agent/electron",
+  "name": "@molink/workbench-electron",
   "version": "0.16.3",
-  "description": "Electron desktop app for Craft Agents",
+  "description": "MoLink Workbench desktop app (based on Craft Agents)",
   "main": "dist/main.cjs",
   "private": true,
   "author": {
-    "name": "Craft Docs Ltd.",
-    "email": "support@craft.do"
+    "name": "MoLink",
+    "email": "support@getmolinkapi.com"
   },
-  "homepage": "https://thecraftagents.com",
+  "homepage": "https://getmolinkapi.com",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
@@ -77,7 +77,8 @@
     "undici": "^7.22.0",
     "unist-util-visit": "^5.0.0",
     "vaul": "^1.1.2",
-    "ws": "^8.19.0"
+    "ws": "^8.19.0",
+    "@molink/oem": "workspace:*"
   },
   "devDependencies": {
     "@types/ws": "^8.18.1"

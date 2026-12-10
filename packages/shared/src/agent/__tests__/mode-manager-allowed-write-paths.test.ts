@@ -17,7 +17,7 @@ describe('matchesAllowedWritePath', () => {
   });
 
   it('expands ~ in patterns', () => {
-    expect(matchesAllowedWritePath(join(homedir(), '.craft-agent', 'x.json'), ['~/.craft-agent/**'])).toBe(true);
+    expect(matchesAllowedWritePath(join(homedir(), '.molink-agent', 'x.json'), ['~/.molink-agent/**'])).toBe(true);
   });
 
   it('checks every pattern and ignores invalid ones', () => {

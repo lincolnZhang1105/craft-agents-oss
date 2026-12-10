@@ -12,8 +12,11 @@ import { setupI18n, i18n } from '@craft-agent/shared/i18n'
 import { redactSensitiveHeadersInPlace, redactSensitiveKeysInPlace } from '@craft-agent/shared/utils/redaction'
 import { initReactI18next } from 'react-i18next'
 import LanguageDetector from 'i18next-browser-languagedetector'
+import { repairCachedLanguage } from '@molink/oem/i18n' // OEM
 import './index.css'
 
+// OEM: drop a language the old detector cached from the OS list (Windows "ja" bug) before i18n reads it.
+repairCachedLanguage(typeof window !== 'undefined' ? window.localStorage : undefined)
 // Initialize i18n before any React rendering
 setupI18n([LanguageDetector, initReactI18next])
 
