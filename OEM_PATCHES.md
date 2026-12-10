@@ -109,6 +109,15 @@ powershell -ExecutionPolicy Bypass -File apps/electron/scripts/build-win.ps1
 ```
 Optional signing: `CSC_LINK` (path or base64 of the .pfx), `CSC_KEY_PASSWORD`.
 
+Behind a broken proxy (electron-builder's Go helper reads the Windows proxy setting even when
+it is disabled, then fails with `proxyconnect tcp 127.0.0.1:7890`), package from local copies:
+```
+npx electron-builder --win --x64 -c.electronDist=<unzipped electron-v39.2.7-win32-x64>
+```
+with `ELECTRON_BUILDER_NSIS_DIR` / `ELECTRON_BUILDER_NSIS_RESOURCES_DIR` pointing at unpacked
+`nsis-3.0.4.1` / `nsis-resources-3.4.1`, and `winCodeSign-2.6.0` unpacked into
+`%LOCALAPPDATA%\electron-builder\Cache\winCodeSign\winCodeSign-2.6.0`.
+
 macOS (must run on a Mac):
 ```
 bash apps/electron/scripts/build-dmg.sh arm64

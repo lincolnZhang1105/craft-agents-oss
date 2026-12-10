@@ -347,6 +347,7 @@ async function handle(message) {
 }
 
 let buffer = ''
+const pending = new Set()
 process.stdin.setEncoding('utf8')
 process.stdin.on('data', (chunk) => {
   buffer += chunk
@@ -362,9 +363,12 @@ process.stdin.on('data', (chunk) => {
       replyError(null, -32700, 'Parse error')
       continue
     }
-    handle(message).catch((error) => {
+    const job = handle(message).catch((error) => {
       if (message.id !== undefined) replyError(message.id, -32603, String(error?.message || error))
     })
+    pending.add(job)
+    job.finally(() => pending.delete(job))
   }
 })
-process.stdin.on('end', () => process.exit(0))
+// Finish in-flight calls before exiting when the client closes stdin.
+process.stdin.on('end', () => Promise.allSettled([...pending]).then(() => process.exit(0)))
