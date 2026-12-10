@@ -54,7 +54,7 @@ const rules: Rule[] = [
     // installed official Craft Agents (and vice versa). Only code: docs, the
     // thecraftagents.com domain and the Docker user stay as they are.
     name: 'deep link scheme',
-    include: (path) => /^(apps\/electron\/src|apps\/webui\/src|packages\/[^/]+\/src)\//.test(path) && /\.(ts|tsx)$/.test(path),
+    include: (path) => /^(apps\/electron\/src|apps\/webui\/src|packages\/[^/]+\/src)\//.test(path) && /\.(ts|tsx)$/.test(path) && !path.startsWith('packages/molink-oem/'),
     pattern: /(?<![.\w])craftagents(?=:|'|`|")/g,
     replacement: 'molink-workbench',
   },

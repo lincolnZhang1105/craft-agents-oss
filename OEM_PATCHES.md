@@ -1,0 +1,133 @@
+# OEM_PATCHES — MoLink Workbench
+
+MoLink Workbench is Craft Agents (github.com/craft-ai-agents/craft-agents-oss, Apache-2.0)
+rebranded for the MoLink relay (https://getmolinkapi.com). This file lists every change to
+upstream code so an upgrade is a merge plus a checklist, not archaeology.
+
+- Base: upstream `v0.16.3` (`4c7a8ea3`). Branch: `molink`. Remote `upstream` is pull-only;
+  **nothing is pushed anywhere** (see "Upgrading").
+- Our own code lives outside upstream files:
+  - `packages/molink-oem/` (`@molink/oem`): brand constants, relay client, login, account
+    service, i18n fix, image source definitions. Unit tests: `bun test packages/molink-oem/src`.
+  - `packages/server-core/src/oem/`: RPC handlers and the built-in image source wiring.
+  - `apps/electron/src/renderer/oem/`: login step, balance chip, group menu, logo.
+  - `apps/electron/resources/oem/`: logo, `mcp/molink-image/server.mjs` (image MCP server).
+  - `oem/scripts/rebrand.ts`: the scripted rebrand pass.
+- Every hand edit in an upstream file carries an `// OEM:` (or `# OEM:`) comment.
+  `grep -rn "OEM" --include=*.ts --include=*.tsx --include=*.yml --include=*.ps1 --include=*.sh apps packages`
+  lists them; the table below must match that list.
+
+## 1. Scripted rebrand (`oem/scripts/rebrand.ts`)
+
+Idempotent; run after every upstream merge, then `--check` must print `rebrand: clean`.
+
+```
+bun oem/scripts/rebrand.ts          # apply
+bun oem/scripts/rebrand.ts --check  # verify (CI-style, exits non-zero when work is pending)
+```
+
+| Rule | What changes | Where |
+|---|---|---|
+| config dir | `.craft-agent` → `.molink-agent` | sources, tests, bundled docs |
+| deep link scheme | `craftagents://` → `molink-workbench://` | TS under `apps/*/src`, `packages/*/src` (not `molink-oem`) |
+| agent identity | how the agent names itself / the app | `packages/shared/src/prompts/system.ts` (keeps "based on Craft Agents" docs pointer) |
+| commit trailer | `Co-Authored-By: MoLink Workbench <noreply@getmolinkapi.com>` | `system.ts` + its test |
+| product names | user-visible "Craft Agents" strings | renderer pages/menus/notifications listed in the script |
+| backend label | "Craft Agents Backend" → "MoLink" | provider icons, AI settings, API key input, model picker |
+| mcp client name | `craft-agent` → `molink-workbench` | `packages/shared/src/mcp/client.ts` |
+
+Excluded on purpose: README, LICENSE, release notes, Dockerfile, install scripts, upstream docs
+URLs (attribution stays).
+
+## 2. Hand patches (`// OEM:`)
+
+### Identity, config dir, updates
+| File | Change |
+|---|---|
+| `packages/shared/src/config/paths.ts` | `DEFAULT_CONFIG_DIR_NAME = '.molink-agent'` |
+| `packages/shared/src/interceptor-common.ts` | `.molink-agent` literal (no shared import there) |
+| `packages/session-tools-core/src/handlers/config-validate.ts` | `.molink-agent` literal |
+| `apps/electron/electron-builder.yml` | appId `com.getmolinkapi.workbench`, productName, copyright with attribution, generic publish URL `https://getmolinkapi.com/downloads/workbench`, artifact names, DMG title, NSIS zh_CN + shortcut names, PortableGit extraResource, signing/notarize notes |
+| `apps/electron/package.json` | package name, description, author, homepage |
+| `apps/electron/src/main/index.ts` | `app.setName('MoLink Workbench')`, Windows AppUserModelId; bundled Bun lookup also at `resources/vendor/bun` (Windows extraResource; upstream never found it); bundled Git Bash fallback |
+| `apps/electron/src/main/auto-update.ts` | `autoUpdater.setFeedURL(UPDATE_FEED_URL)` at runtime, so no feed file can point back at Craft |
+| `apps/electron/resources/icon.{ico,icns,png}`, `source.png` | MoLink icon (placeholder upscaled from the 180 px logo — replace with a ≥1024 px original) |
+
+### Language (Windows zh-CN picked Japanese)
+Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
+(`zh-Hans-CN, en-US, ja…`) for an exact supported code, so `ja` wins, then the detector caches it.
+
+| File | Change |
+|---|---|
+| `packages/shared/src/i18n/setupI18n.ts` | `fallbackLng: 'zh-Hans'`, detection order `['localStorage']` only, MoLink strings via `addResourceBundle` |
+| `apps/electron/src/renderer/main.tsx` | `repairCachedLanguage()` before i18n init (clears a cached non-zh value once) |
+| `apps/electron/src/renderer/pages/settings/AppearanceSettingsPage.tsx` | `markLanguageUserPicked()` so the repair never overrides a real choice |
+
+### MoLink account RPC
+| File | Change |
+|---|---|
+| `packages/shared/src/protocol/channels.ts` | `molink:*` channels |
+| `packages/shared/src/protocol/routing.ts` | route `molink:*` to the server |
+| `packages/server-core/src/handlers/rpc/index.ts` | `registerMolinkHandlers(...)` |
+| `apps/electron/src/transport/channel-map.ts` | `molink*` ElectronAPI methods |
+| `apps/electron/src/shared/types.ts` | their types |
+| `apps/electron/src/main/handlers/__tests__/registration-profiles.test.ts` | registers the molink module |
+| `packages/{shared,server-core,ui}/package.json`, `apps/electron/package.json` | `@molink/oem` dependency; server-core export `./oem/*` |
+
+### Onboarding, model picker, balance
+| File | Change |
+|---|---|
+| `apps/electron/src/renderer/hooks/useOnboarding.ts` | first step `molink-login`; Git Bash and provider-select exits return there; `handleMolinkSignedIn`, `handleUseOtherProvider` |
+| `apps/electron/src/renderer/components/onboarding/OnboardingWizard.tsx` | renders `MolinkLoginStep` |
+| `apps/electron/src/renderer/App.tsx` | passes the two handlers |
+| `apps/electron/src/renderer/components/app-shell/input/model-picker-helpers.ts` (+ test) | "MoLink 分组" bucket first; backend bucket renamed "Other" |
+| `apps/electron/src/renderer/components/app-shell/input/ComposerModelMenu.tsx` | appends `MolinkGroupMenuSection`; no `ANTHROPIC_MODELS` fallback for MoLink |
+| `apps/electron/src/renderer/components/app-shell/input/useModelPickerState.ts` | counts unconnected groups; no Claude fallback for MoLink |
+| `apps/electron/src/renderer/components/app-shell/input/FreeFormInput.tsx` | `MolinkBalanceChip` |
+| `packages/shared/src/config/llm-connections.ts` | `findSmallModel` → `pickMiniModel` for MoLink connections |
+
+### Built-in image generation (MCP source `molink-image`)
+| File | Change |
+|---|---|
+| `packages/server-core/src/sessions/SessionManager.ts` | `ensureMolinkImageSource()` on session create (seeds new workspaces) |
+| `packages/server-core/src/sources/build-servers.ts` | `applyMolinkImageEnv()` injects the session group's key, base URL and session dir into the image server env (never written to disk) |
+| `packages/shared/src/mcp/mcp-pool.ts` | 180 s call timeout for `molink-image` (SDK default 60 s); reconnect a stdio server when its env changed (group switch) |
+| `packages/shared/src/agent/pi-agent.ts` | inline image attachments also get `[Stored at: …]`, so `edit_image` can find the file |
+
+### Windows / macOS packaging
+| File | Change |
+|---|---|
+| `apps/electron/scripts/build-win.ps1` | downloads PortableGit (`MOLINK_PORTABLE_GIT_VERSION/URL/SHA256` overridable) to `vendor/git`; unsigned-build warning (signs only with `CSC_LINK` + `CSC_KEY_PASSWORD`) |
+| `packages/server-core/src/handlers/rpc/system.ts` | bundled `resources\git\bin\bash.exe` checked first |
+| `apps/electron/scripts/build-dmg.sh` | product name, DMG name; `-c.mac.notarize=true` when `APPLE_ID`/`APPLE_TEAM_ID`/`APPLE_APP_SPECIFIC_PASSWORD` are set (upstream's `NOTARIZE=true` did nothing); unsigned build when no `APPLE_SIGNING_IDENTITY` |
+
+## 3. Building
+
+Windows (on Windows, from the repo root):
+```
+powershell -ExecutionPolicy Bypass -File apps/electron/scripts/build-win.ps1
+```
+Optional signing: `CSC_LINK` (path or base64 of the .pfx), `CSC_KEY_PASSWORD`.
+
+macOS (must run on a Mac):
+```
+bash apps/electron/scripts/build-dmg.sh arm64
+```
+Signing: `APPLE_SIGNING_IDENTITY="Developer ID Application: <name> (<TEAM>)"`.
+Notarization: `APPLE_ID`, `APPLE_TEAM_ID`, `APPLE_APP_SPECIFIC_PASSWORD`.
+Do not use `--upload`: it targets Craft's S3. Publish `release/*` (installer, `latest*.yml`,
+blockmap) to `https://getmolinkapi.com/downloads/workbench/` instead.
+
+## 4. Upgrading to a new upstream release
+
+```
+git fetch upstream --tags
+git checkout molink
+git merge vX.Y.Z           # resolve conflicts; every OEM site above is a candidate
+bun install
+bun oem/scripts/rebrand.ts && bun oem/scripts/rebrand.ts --check
+bun test packages/molink-oem/src packages/server-core/src/oem
+bun run typecheck           # or per package: bunx tsc --noEmit -p <pkg>
+```
+Then check the table above still matches `grep -rn OEM`, and bump `packages/molink-oem/package.json`
+to the upstream version. Never `git push` (any remote) and never push to `upstream`.

@@ -72,6 +72,7 @@ import { ServerDirectoryBrowser } from '@/components/ServerDirectoryBrowser'
 import { ComposerModelMenu } from './ComposerModelMenu'
 import { ComposerModeChip } from './ComposerModeChip'
 import { ContextUsageChip } from './ContextUsageChip'
+import { MolinkBalanceChip } from '@/oem/MolinkBalanceChip' // OEM
 import { FollowUpChips } from './FollowUpChips'
 import { SendButton } from './SendButton'
 
@@ -1840,6 +1841,9 @@ export function FreeFormInput({
           )}
 
           </div>
+
+          {/* OEM: MoLink balance */}
+          <MolinkBalanceChip compact={compactMode} />
 
           {/* Context usage meter. Percent text is truthful and may exceed 100%; action requires explicit canCompact. */}
           <ContextUsageChip

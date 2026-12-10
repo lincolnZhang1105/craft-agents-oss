@@ -27,6 +27,7 @@ import type { ContentBlock, Prompt, Resource, ResourceTemplate, Tool } from '@mo
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { isLocalMcpEnabled } from '../workspaces/storage.ts';
 import { guardLargeResult } from '../utils/large-response.ts';
+import { MOLINK_IMAGE_SOURCE_SLUG, MOLINK_IMAGE_TOOL_TIMEOUT_MS } from '@molink/oem/image-source'; // OEM
 import {
   saveBinaryResponse,
   detectExtensionFromMagic,
@@ -192,6 +193,11 @@ function mcpConfigChanged(oldConfig: SdkMcpServerConfig, newConfig: SdkMcpServer
     const oldAuth = oldConfig.headers?.['Authorization'];
     const newAuth = newConfig.headers?.['Authorization'];
     if (oldAuth !== newAuth) return true;
+  }
+
+  // OEM: a stdio server's injected credentials changed (MoLink image key after a group switch).
+  if (oldConfig.type === 'stdio' && newConfig.type === 'stdio') {
+    if (JSON.stringify(oldConfig.env ?? {}) !== JSON.stringify(newConfig.env ?? {})) return true;
   }
 
   return false;
@@ -598,7 +604,11 @@ export class McpClientPool {
     }
 
     try {
-      const result = await client.callTool(originalName, args, options) as {
+      // OEM: image generation outlives the MCP SDK's 60 s default request timeout.
+      const callOptions = slug === MOLINK_IMAGE_SOURCE_SLUG && options?.timeoutMs === undefined
+        ? { ...options, timeoutMs: MOLINK_IMAGE_TOOL_TIMEOUT_MS }
+        : options;
+      const result = await client.callTool(originalName, args, callOptions) as {
         content?: Array<{ type: string; text?: unknown; data?: string; mimeType?: string }>;
         isError?: boolean;
       };

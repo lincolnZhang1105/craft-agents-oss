@@ -80,7 +80,7 @@ done
 # Configuration
 BUN_VERSION="bun-v1.3.9"  # Pinned version for reproducible builds
 
-echo "=== Building Craft Agents DMG (${ARCH}) using electron-builder ==="
+echo "=== Building MoLink Workbench DMG (${ARCH}) using electron-builder ===" # OEM
 if [ "$UPLOAD" = true ]; then
     echo "Will upload to S3 after build"
 fi
@@ -239,14 +239,22 @@ if [ -n "$APPLE_ID" ] && [ -n "$APPLE_TEAM_ID" ] && [ -n "$APPLE_APP_SPECIFIC_PA
     # The electron-builder.yml has notarize section commented out,
     # but we can enable it via environment
     export NOTARIZE=true
+    # OEM: electron-builder only notarizes when mac.notarize is set; NOTARIZE=true alone does nothing.
+    BUILDER_ARGS="$BUILDER_ARGS -c.mac.notarize=true"
+elif [ -n "$APPLE_SIGNING_IDENTITY" ]; then
+    echo "WARNING: signed but NOT notarized (set APPLE_ID, APPLE_TEAM_ID, APPLE_APP_SPECIFIC_PASSWORD); Gatekeeper will block downloads"
+else
+    # OEM: no identity -> ad-hoc build for local testing only; users must right-click > Open.
+    echo "WARNING: no APPLE_SIGNING_IDENTITY: building an UNSIGNED app (local testing only)"
+    export CSC_IDENTITY_AUTO_DISCOVERY=false
 fi
 
 # Run electron-builder
 npx electron-builder $BUILDER_ARGS
 
 # 8. Verify the DMG was built
-# electron-builder.yml uses artifactName to output: Craft-Agents-${arch}.dmg
-DMG_NAME="Craft-Agents-${ARCH}.dmg"
+# electron-builder.yml uses artifactName to output: MoLink-Workbench-${arch}.dmg
+DMG_NAME="MoLink-Workbench-${ARCH}.dmg" # OEM
 DMG_PATH="$ELECTRON_DIR/release/$DMG_NAME"
 
 if [ ! -f "$DMG_PATH" ]; then

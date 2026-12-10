@@ -145,7 +145,9 @@ mac:
   # Use predictable naming for macOS packages (applies to zip; dmg uses its own config below)
   artifactName: "MoLink-Workbench-${arch}.${ext}"
   # Code signing & notarization (disabled by default for local builds)
-  # To enable: set CSC_LINK, APPLE_ID, APPLE_APP_SPECIFIC_PASSWORD, APPLE_TEAM_ID
+  # OEM: scripts/build-dmg.sh turns these on from env, so the file stays build-agnostic:
+  #   APPLE_SIGNING_IDENTITY   "Developer ID Application: <MoLink legal name> (<TEAM_ID>)"
+  #   APPLE_ID / APPLE_TEAM_ID / APPLE_APP_SPECIFIC_PASSWORD  -> adds -c.mac.notarize=true
   # notarize:
   #   teamId: ${APPLE_TEAM_ID}
 
@@ -198,6 +200,9 @@ win:
       to: app/node_modules/@vscode/ripgrep
     - from: vendor/bun/bun.exe
       to: vendor/bun/bun.exe
+    # OEM: bundled Git for Windows (PortableGit, downloaded by scripts/build-win.ps1).
+    - from: vendor/git
+      to: git
     - from: resources/bin/win32-x64
       to: app/resources/bin/win32-x64
     # WhatsApp worker subprocess (self-contained; Baileys bundled in).

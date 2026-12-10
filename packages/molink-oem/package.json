@@ -10,7 +10,10 @@
     ".": "./src/index.ts",
     "./brand": "./src/brand.ts",
     "./relay": "./src/relay.ts",
-    "./i18n": "./src/i18n.ts"
+    "./i18n": "./src/i18n.ts",
+    "./account": "./src/account.ts",
+    "./login": "./src/login.ts",
+    "./image-source": "./src/image-source.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

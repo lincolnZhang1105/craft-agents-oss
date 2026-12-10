@@ -10,6 +10,7 @@ import type { LlmConnection } from '@craft-agent/shared/config/llm-connections'
 import {
   formatTokenCount,
   groupConnectionsByProvider,
+  MOLINK_GROUP_HEADING,
   stripPiPrefixForDisplay,
 } from '../model-picker-helpers'
 
@@ -117,7 +118,7 @@ describe('groupConnectionsByProvider', () => {
     const piConn = conn('pi-1', 'pi')
     const anth = conn('anthropic-1', 'anthropic')
     const result = groupConnectionsByProvider([piConn, anth])
-    expect(result.map(([k]) => k)).toEqual(['Anthropic', 'Craft Agents Backend'])
+    expect(result.map(([k]) => k)).toEqual(['Anthropic', 'Other']) // OEM: upstream bucket renamed
   })
 
   test('"pi_compat" with localhost baseUrl goes to "Local"', () => {
@@ -126,16 +127,24 @@ describe('groupConnectionsByProvider', () => {
     expect(result).toEqual([['Local', [local]]])
   })
 
-  test('"pi_compat" with remote baseUrl goes to "Craft Agents Backend"', () => {
+  test('"pi_compat" with remote baseUrl goes to "Other"', () => {
     const remote = conn('openrouter', 'pi_compat', { baseUrl: 'https://openrouter.ai/api/v1' })
     const result = groupConnectionsByProvider([remote])
-    expect(result).toEqual([['Craft Agents Backend', [remote]]])
+    expect(result).toEqual([['Other', [remote]]])
+  })
+
+  // OEM: MoLink groups get their own bucket, listed first.
+  test('MoLink group connections come first under their own heading', () => {
+    const anth = conn('anthropic-1', 'anthropic')
+    const vip = conn('molink-vip', 'pi_compat', { baseUrl: 'https://getmolinkapi.com/v1' })
+    const result = groupConnectionsByProvider([anth, vip])
+    expect(result.map(([k]) => k)).toEqual([MOLINK_GROUP_HEADING, 'Anthropic'])
   })
 
   test('drops empty groups from the output', () => {
     const a = conn('a', 'anthropic')
     const result = groupConnectionsByProvider([a])
-    // Only "Anthropic" appears; "Local" and "Craft Agents Backend" are dropped.
+    // Only "Anthropic" appears; the other buckets are dropped.
     expect(result.length).toBe(1)
     expect(result[0][0]).toBe('Anthropic')
   })
@@ -149,7 +158,8 @@ describe('groupConnectionsByProvider', () => {
     expect(result.map(([k, conns]) => [k, conns.map(c => c.slug)])).toEqual([
       ['Anthropic', ['a']],
       ['Local', ['ollama']],
-      ['Craft Agents Backend', ['or', 'p']],
+      ['Other', [ // OEM: upstream bucket renamed
+        'or', 'p']],
     ])
   })
 })

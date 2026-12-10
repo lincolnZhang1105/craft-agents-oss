@@ -2,6 +2,10 @@ import {
   isLocalConnection,
   type LlmConnection,
 } from '@config/llm-connections'
+import { isMolinkConnectionSlug } from '@molink/oem/account' // OEM
+
+/** OEM: heading of the MoLink group bucket in the model switcher. */
+export const MOLINK_GROUP_HEADING = 'MoLink 分组'
 
 /**
  * Format token count for display (e.g., 1500 -> "1.5k", 200000 -> "200k").
@@ -30,25 +34,30 @@ export type ConnectionGroup = [groupName: string, connections: LlmConnection[]]
 /**
  * Group connections by provider type for hierarchical picker rendering.
  * Each provider section can contain multiple connections (API Key, OAuth, …).
- * Order is significant for UI: Anthropic, Local, MoLink.
+ * Order is significant for UI: MoLink groups, Anthropic, Local, Other.
  * Empty groups are dropped.
  */
 export function groupConnectionsByProvider<T extends LlmConnection>(
   connections: readonly T[],
 ): Array<[string, T[]]> {
+  // OEM: MoLink groups (connections `molink-<group>`) come first, under their own heading;
+  // other Pi connections keep upstream's backend bucket, renamed "Other".
   const groups: Record<string, T[]> = {
+    [MOLINK_GROUP_HEADING]: [],
     'Anthropic': [],
     'Local': [],
-    'MoLink': [],
+    'Other': [],
   }
   for (const conn of connections) {
     const provider = conn.providerType || 'anthropic'
-    if (provider === 'anthropic') {
+    if (isMolinkConnectionSlug(conn.slug)) {
+      groups[MOLINK_GROUP_HEADING].push(conn)
+    } else if (provider === 'anthropic') {
       groups['Anthropic'].push(conn)
     } else if (provider === 'pi_compat' && isLocalConnection(conn)) {
       groups['Local'].push(conn)
     } else if (provider === 'pi' || provider === 'pi_compat') {
-      groups['MoLink'].push(conn)
+      groups['Other'].push(conn)
     }
   }
   return Object.entries(groups).filter(([, conns]) => conns.length > 0)

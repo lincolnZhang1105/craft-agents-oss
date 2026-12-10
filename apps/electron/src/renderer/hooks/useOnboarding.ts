@@ -52,6 +52,10 @@ interface UseOnboardingReturn {
   // Provider select (new flow)
   handleSelectProvider: (choice: ProviderChoice) => void
 
+  // OEM: MoLink sign-in
+  handleMolinkSignedIn: () => void
+  handleUseOtherProvider: () => void
+
   // API Setup (legacy — kept for direct edit)
   handleSelectApiSetupMethod: (method: ApiSetupMethod) => void
 
@@ -196,7 +200,7 @@ export function apiSetupMethodToConnectionSetup(
 export function useOnboarding({
   onComplete,
   initialSetupNeeds,
-  initialStep = 'provider-select',
+  initialStep = 'molink-login', // OEM: MoLink sign-in first (upstream: 'provider-select')
   initialApiSetupMethod,
   onDismiss,
   onConfigSaved,
@@ -328,7 +332,8 @@ export function useOnboarding({
         break
 
       case 'git-bash':
-        setState(s => ({ ...s, step: 'provider-select' }))
+        // OEM: return to the configured first step (MoLink sign-in) instead of the provider picker.
+        setState(s => ({ ...s, step: initialStep }))
         break
 
       case 'local-model':
@@ -343,7 +348,7 @@ export function useOnboarding({
         onComplete()
         break
     }
-  }, [state.step, state.gitBashStatus, state.apiSetupMethod, onComplete])
+  }, [state.step, state.gitBashStatus, state.apiSetupMethod, onComplete, initialStep])
 
   // Go back to previous step. If at the initial step, call onDismiss instead.
   const handleBack = useCallback(() => {
@@ -358,6 +363,11 @@ export function useOnboarding({
         }
         break
       case 'provider-select':
+        // OEM: the provider picker was reached from MoLink sign-in; go back there.
+        if (initialStep === 'molink-login') {
+          setState(s => ({ ...s, step: 'molink-login', errorMessage: undefined }))
+          break
+        }
         // If on Windows and Git Bash was needed, go back to git-bash step
         if (state.gitBashStatus?.platform === 'win32' && state.gitBashStatus?.found === false) {
           setState(s => ({ ...s, step: 'git-bash' }))
@@ -750,7 +760,7 @@ export function useOnboarding({
       setState(s => ({
         ...s,
         gitBashStatus: { ...s.gitBashStatus!, found: true, path },
-        step: 'provider-select',
+        step: initialStep, // OEM: back to the configured first step
       }))
     } else {
       setState(s => ({
@@ -769,7 +779,7 @@ export function useOnboarding({
         gitBashStatus: status,
         isRecheckingGitBash: false,
         // If found, automatically continue to next step
-        step: status.found ? 'provider-select' : s.step,
+        step: status.found ? initialStep : s.step, // OEM: back to the configured first step
       }))
     } catch (error) {
       console.error('[Onboarding] Failed to recheck Git Bash:', error)
@@ -795,6 +805,17 @@ export function useOnboarding({
   const handleFinish = useCallback(() => {
     onComplete()
   }, [onComplete])
+
+  // OEM: MoLink sign-in done — connections exist already, show the completion step.
+  const handleMolinkSignedIn = useCallback(() => {
+    onConfigSaved?.()
+    setState(s => ({ ...s, step: 'complete', completionStatus: 'complete', credentialStatus: 'success', errorMessage: undefined }))
+  }, [onConfigSaved])
+
+  // OEM: from MoLink sign-in to the upstream provider picker.
+  const handleUseOtherProvider = useCallback(() => {
+    setState(s => ({ ...s, step: 'provider-select', errorMessage: undefined }))
+  }, [])
 
   // Cancel onboarding
   const handleCancel = useCallback(() => {
@@ -852,6 +873,8 @@ export function useOnboarding({
     handleClearError,
     handleSkipSetup,
     handleFinish,
+    handleMolinkSignedIn, // OEM
+    handleUseOtherProvider, // OEM
     handleCancel,
     jumpToCredentials,
     reset,

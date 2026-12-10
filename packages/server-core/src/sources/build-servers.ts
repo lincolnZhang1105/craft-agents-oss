@@ -23,6 +23,7 @@ import {
   type SummarizeCallback,
 } from '@craft-agent/shared/sources'
 import { perf } from '@craft-agent/shared/utils'
+import { applyMolinkImageEnv } from '../oem/molink-image-source' // OEM: MoLink image key
 
 const defaultLog = createScopedLogger(CONSOLE_LOGGER, 'sources')
 
@@ -97,6 +98,8 @@ export async function buildServersFromSources(
     getCredentialForSource,
   )
   span.mark('servers.built')
+  // OEM: hand the session group's MoLink key to the built-in image server (never stored on disk).
+  await applyMolinkImageEnv(result.mcpServers, sessionPath).catch((error) => log.warn(`MoLink image env: ${error}`))
   span.setMetadata('mcpCount', Object.keys(result.mcpServers).length)
   span.setMetadata('apiCount', Object.keys(result.apiServers).length)
 

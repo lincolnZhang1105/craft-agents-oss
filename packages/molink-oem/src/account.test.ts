@@ -1,0 +1,131 @@
+import { describe, expect, test } from 'bun:test'
+import { ACCESS_TOKEN_SLOT, MolinkAccountService, connectionSlugForGroup, type MolinkConnectionSpec, type MolinkHost, type MolinkProfile } from './account.ts'
+import { clientTokenName, type FetchLike } from './relay.ts'
+
+const TOKEN = 'nap_' + 'b'.repeat(43)
+
+function fakeHost() {
+  const secrets = new Map<string, string>()
+  const connections = new Map<string, MolinkConnectionSpec>()
+  let profile: MolinkProfile | null = null
+  let defaultSlug: string | null = 'anthropic-api'
+  const host: MolinkHost = {
+    getSecret: async (slot) => secrets.get(slot) ?? null,
+    setSecret: async (slot, value) => void secrets.set(slot, value),
+    deleteSecret: async (slot) => void secrets.delete(slot),
+    listConnectionSlugs: () => [...connections.keys()],
+    upsertConnection: async (spec, key) => {
+      connections.set(spec.slug, spec)
+      secrets.set(spec.slug, key)
+    },
+    setConnectionModels: async (slug, models, defaultModel) => {
+      connections.set(slug, { ...connections.get(slug)!, models, defaultModel })
+    },
+    deleteConnection: async (slug) => {
+      connections.delete(slug)
+      secrets.delete(slug)
+    },
+    setDefaultConnection: (slug) => void (defaultSlug = slug),
+    getDefaultConnection: () => defaultSlug,
+    saveProfile: (p) => void (profile = p),
+    loadProfile: () => profile,
+    notifyChanged: () => {},
+  }
+  return { host, secrets, connections, getDefault: () => defaultSlug }
+}
+
+function fakeRelay() {
+  const tokens: Array<{ id: number; name: string; group: string; status: number }> = []
+  const models: Record<string, string[]> = { 'sk-1': ['claude-sonnet-4-5', 'gpt-image-2'], 'sk-2': ['deepseek-chat'] }
+  const fetchImpl: FetchLike = async (input, init) => {
+    const url = new URL(input)
+    const auth = new Headers(init?.headers).get('authorization') ?? ''
+    const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+    const route = `${init?.method ?? 'GET'} ${url.pathname}`
+    if (url.pathname.startsWith('/api/') && url.pathname !== '/api/status' && auth !== `Bearer ${TOKEN}`) {
+      return json({ success: false, message: 'invalid access token' }, 401)
+    }
+    switch (route) {
+      case 'GET /api/status': return json({ success: true, data: { quota_per_unit: 500000 } })
+      case 'GET /api/user/self': return json({ success: true, data: { id: 1, username: 'alice', quota: 5_000_000, group: 'vip' } })
+      case 'GET /api/user/self/groups': return json({ success: true, data: { default: { ratio: 1, desc: '默认分组' }, vip: { ratio: 0.8, desc: 'VIP' } } })
+      case 'GET /api/token/': return json({ success: true, data: { items: tokens, total: tokens.length } })
+      case 'POST /api/token/': {
+        const body = JSON.parse(String(init!.body))
+        tokens.push({ id: tokens.length + 1, name: body.name, group: body.group, status: 1 })
+        return json({ success: true })
+      }
+      case 'GET /v1/models': return json({ data: (models[auth.slice(7)] ?? []).map((id) => ({ id })) })
+    }
+    const reveal = url.pathname.match(/^\/api\/token\/(\d+)\/key$/)
+    if (reveal) return json({ success: true, data: { key: String(reveal[1]) } })
+    return json({ success: false }, 404)
+  }
+  return { fetchImpl, tokens }
+}
+
+describe('MolinkAccountService', () => {
+  test('sign-in stores the token, connects the user group and makes it default', async () => {
+    const { host, secrets, connections, getDefault } = fakeHost()
+    const relay = fakeRelay()
+    const service = new MolinkAccountService(host, { origin: 'https://relay.test', fetch: relay.fetchImpl })
+    const status = await service.signIn(TOKEN, 123)
+
+    expect(secrets.get(ACCESS_TOKEN_SLOT)).toBe(TOKEN)
+    expect(status.account?.balanceUsd).toBe(10)
+    const vip = connections.get('molink-vip')!
+    expect(vip.baseUrl).toBe('https://relay.test/v1')
+    expect(vip.models.map((m) => m.id)).toEqual(['claude-sonnet-4-5'])
+    expect(vip.defaultModel).toBe('claude-sonnet-4-5')
+    expect(secrets.get('molink-vip')).toBe('sk-1')
+    expect(getDefault()).toBe('molink-vip')
+    expect(relay.tokens[0]!.name).toBe(clientTokenName('vip'))
+    expect(status.groups.find((g) => g.name === 'vip')?.connected).toBe(true)
+    expect(status.groups.find((g) => g.name === 'default')?.connected).toBe(false)
+  })
+
+  test('connecting a second group gives it its own key and models', async () => {
+    const { host, secrets, connections } = fakeHost()
+    const relay = fakeRelay()
+    const service = new MolinkAccountService(host, { origin: 'https://relay.test', fetch: relay.fetchImpl })
+    await service.signIn(TOKEN)
+    await service.connectGroup('default')
+    expect(secrets.get('molink-default')).toBe('sk-2')
+    expect(connections.get('molink-default')!.models.map((m) => m.id)).toEqual(['deepseek-chat'])
+    await service.connectGroup('default')
+    expect(relay.tokens).toHaveLength(2)
+  })
+
+  test('rejects a malformed or unauthorized token without storing it', async () => {
+    const { host, secrets } = fakeHost()
+    const service = new MolinkAccountService(host, { origin: 'https://relay.test', fetch: fakeRelay().fetchImpl })
+    await expect(service.signIn('sk-not-a-pat')).rejects.toThrow('nap_')
+    await expect(service.signIn('nap_' + 'z'.repeat(43))).rejects.toThrow('无效')
+    expect(secrets.size).toBe(0)
+  })
+
+  test('sign-out removes every MoLink connection and the token', async () => {
+    const { host, secrets, connections } = fakeHost()
+    const service = new MolinkAccountService(host, { origin: 'https://relay.test', fetch: fakeRelay().fetchImpl })
+    await service.signIn(TOKEN)
+    await service.signOut()
+    expect(connections.size).toBe(0)
+    expect(secrets.size).toBe(0)
+    expect((await service.status()).signedIn).toBe(false)
+  })
+
+  test('a revoked token reports needsSignIn', async () => {
+    const { host, secrets } = fakeHost()
+    secrets.set(ACCESS_TOKEN_SLOT, 'nap_' + 'r'.repeat(43))
+    const service = new MolinkAccountService(host, { origin: 'https://relay.test', fetch: fakeRelay().fetchImpl })
+    const status = await service.status()
+    expect(status.needsSignIn).toBe(true)
+  })
+
+  test('group slugs are URL-safe and never collide with the token slot', () => {
+    expect(connectionSlugForGroup('vip')).toBe('molink-vip')
+    expect(connectionSlugForGroup('VIP 组')).toMatch(/^molink-vip-[a-z0-9]+$/)
+    expect(connectionSlugForGroup('默认')).not.toBe(connectionSlugForGroup('高级'))
+    expect(connectionSlugForGroup('account')).toBe('molink-account-group')
+  })
+})

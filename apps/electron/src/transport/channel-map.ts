@@ -333,6 +333,15 @@ export const CHANNEL_MAP = {
   getDecisionLayerSettings: invoke(RPC_CHANNELS.decisions.GET_SETTINGS),
   setDecisionLayerSettings: invoke(RPC_CHANNELS.decisions.SET_SETTINGS),
   getDecisionLayerStatus: invoke(RPC_CHANNELS.decisions.GET_STATUS),
+
+  // OEM: MoLink account, groups and models
+  molinkGetStatus: invoke(RPC_CHANNELS.molink.GET_STATUS),
+  molinkStartLogin: invoke(RPC_CHANNELS.molink.START_LOGIN),
+  molinkCancelLogin: invoke(RPC_CHANNELS.molink.CANCEL_LOGIN),
+  molinkSignInWithToken: invoke(RPC_CHANNELS.molink.SIGN_IN_WITH_TOKEN),
+  molinkSignOut: invoke(RPC_CHANNELS.molink.SIGN_OUT),
+  molinkConnectGroup: invoke(RPC_CHANNELS.molink.CONNECT_GROUP),
+  molinkRefreshModels: invoke(RPC_CHANNELS.molink.REFRESH_MODELS),
   setDecisionApiKey: invoke(RPC_CHANNELS.decisions.SET_API_KEY),
   deleteDecisionApiKey: invoke(RPC_CHANNELS.decisions.DELETE_API_KEY),
   testDecisionConnection: invoke(RPC_CHANNELS.decisions.TEST),

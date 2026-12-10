@@ -29,6 +29,7 @@ import { registerTasksHandlers } from './tasks'
 import { registerTransferHandlers } from './transfer'
 import { registerWorkspaceCoreHandlers } from './workspace'
 import { registerMessagingHandlers } from './messaging'
+import { registerMolinkHandlers } from '../../oem/molink-rpc' // OEM: MoLink account RPC
 
 export function registerCoreRpcHandlers(
   server: RpcServer,
@@ -59,6 +60,7 @@ export function registerCoreRpcHandlers(
   registerTransferHandlers(server)
   registerWorkspaceCoreHandlers(server, deps)
   registerMessagingHandlers(server, deps)
+  registerMolinkHandlers(server, deps) // OEM: MoLink account RPC
 }
 
 /** Per-client server state to drop when a client disconnects (session file watches, PR watches). */

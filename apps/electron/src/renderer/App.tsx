@@ -2071,6 +2071,8 @@ export default function App() {
             onUseGitBashPath={onboarding.handleUseGitBashPath}
             onRecheckGitBash={onboarding.handleRecheckGitBash}
             onClearError={onboarding.handleClearError}
+            onMolinkSignedIn={onboarding.handleMolinkSignedIn} // OEM
+            onUseOtherProvider={onboarding.handleUseOtherProvider} // OEM
           />
         </ModalProvider>
       </DismissibleLayerProvider>

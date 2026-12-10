@@ -25,6 +25,8 @@ import type { PickerMode } from './picker-mode'
 import type { ToggleModelVision } from './useModelVisionToggle'
 import type { getContextDisplay, getContextDisplayLabels } from './context-display'
 import { COMPOSER_CHIP } from './composer-styles'
+import { MolinkGroupMenuSection } from '@/oem/MolinkGroupMenuSection' // OEM
+import { isMolinkConnectionSlug } from '@molink/oem/account' // OEM
 
 const MENU_GROUP_LABEL = 'px-2 pt-2 pb-1 text-label-sm font-medium text-tertiary select-none'
 const ITEM_NAME = 'text-label font-medium'
@@ -248,7 +250,8 @@ export function ComposerModelMenu({
                     {isAuthenticated && (
                       <StyledDropdownMenuSubContent className="min-w-[220px]">
                         {/* Show models for this connection - use provider-specific models as fallback */}
-                        {(conn.models || ANTHROPIC_MODELS).map((model) => {
+                        {/* OEM: no Claude fallback list for MoLink groups */}
+                        {(conn.models || (isMolinkConnectionSlug(conn.slug) ? [] : ANTHROPIC_MODELS)).map((model) => {
                           const modelId = typeof model === 'string' ? model : model.id
                           const modelName = typeof model === 'string'
                             ? stripPiPrefixForDisplay(getModelShortName(model))
@@ -293,7 +296,19 @@ export function ComposerModelMenu({
                 <StyledDropdownMenuSeparator className="my-1" />
               )}
             </React.Fragment>
-          ))
+          )).concat(
+            // OEM: MoLink groups not connected yet; picking one connects it and selects its default model.
+            <MolinkGroupMenuSection
+              key="molink-groups"
+              open={open}
+              connectedSlugs={llmConnections.map((c) => c.slug)}
+              onPicked={(slug, model) => {
+                onConnectionChange?.(slug)
+                onModelChange(model, slug)
+                onOpenChange(false)
+              }}
+            />,
+          )
         ) : (
           /* Flat model list (single connection or session started) */
           <>

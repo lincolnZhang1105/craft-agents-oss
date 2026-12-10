@@ -11,6 +11,8 @@
 // here because @earendil-works/pi-ai transitively pulls in @aws-sdk which uses Node.js
 // `stream` module — breaking the Vite renderer build. Instead, Pi model resolution is
 // injected at app startup via registerPiModelResolver().
+import { isMolinkConnectionSlug } from '@molink/oem/account'; // OEM
+import { pickMiniModel } from '@molink/oem/relay'; // OEM
 import {
   type ModelDefinition,
   ANTHROPIC_MODELS,
@@ -348,6 +350,13 @@ function findSmallModel(
   connection: Pick<LlmConnection, 'models' | 'providerType' | 'piAuthProvider'>,
 ): string | undefined {
   if (!connection.models || connection.models.length === 0) return undefined;
+
+  // OEM: MoLink groups serve models of every vendor through one OpenAI-compatible
+  // endpoint; pick Haiku / *-mini / flash with MoLink's own ranking.
+  if ('slug' in connection && typeof connection.slug === 'string' && isMolinkConnectionSlug(connection.slug)) {
+    const picked = pickMiniModel(connection.models.map(m => typeof m === 'string' ? m : m.id));
+    if (picked) return picked;
+  }
 
   const toId = (m: ModelDefinition | string) => typeof m === 'string' ? m : m.id;
 

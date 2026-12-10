@@ -157,8 +157,14 @@ if (isDebugMode) {
   process.env.CRAFT_UV = bundledUvExists ? uvBinary : (fallbackUv ?? uvBinary)
 
   // Bun runtime (packaged builds should prefer bundled runtime over PATH)
-  const bunBinary = join(resourcesBase, 'vendor', 'bun', process.platform === 'win32' ? 'bun.exe' : 'bun')
-  if (existsSync(bunBinary)) {
+  const bunName = process.platform === 'win32' ? 'bun.exe' : 'bun'
+  // OEM: Windows ships bun as an extraResource at resources/vendor/bun (see electron-builder.yml),
+  // outside resources/app, so the upstream path alone never finds it there.
+  const bunBinary = [
+    join(resourcesBase, 'vendor', 'bun', bunName),
+    ...(app.isPackaged ? [join(process.resourcesPath, 'vendor', 'bun', bunName)] : []),
+  ].find((candidate) => existsSync(candidate))
+  if (bunBinary) {
     process.env.CRAFT_BUN = bunBinary
   }
 
@@ -567,6 +573,11 @@ app.whenReady().then(async () => {
             delete process.env.CLAUDE_CODE_GIT_BASH_PATH
             mainLog.warn(`Cleared invalid persisted Git Bash path: ${gitBashPath}`)
           }
+        }
+        // OEM: fall back to the Git Bash bundled with the installer (resources\git).
+        if (!process.env.CLAUDE_CODE_GIT_BASH_PATH && app.isPackaged) {
+          const bundled = await validateGitBashPath(join(process.resourcesPath, 'git', 'bin', 'bash.exe'))
+          if (bundled.valid) process.env.CLAUDE_CODE_GIT_BASH_PATH = bundled.path
         }
       }
 

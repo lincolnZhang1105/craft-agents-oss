@@ -348,6 +348,16 @@ export const RPC_CHANNELS = {
     GET_STATUS: 'rtk:getStatus',
     GET_GAIN: 'rtk:getGain',
   },
+  // OEM: MoLink account, groups and models (packages/server-core/src/oem/molink-rpc.ts).
+  molink: {
+    GET_STATUS: 'molink:getStatus',
+    START_LOGIN: 'molink:startLogin',
+    CANCEL_LOGIN: 'molink:cancelLogin',
+    SIGN_IN_WITH_TOKEN: 'molink:signInWithToken',
+    SIGN_OUT: 'molink:signOut',
+    CONNECT_GROUP: 'molink:connectGroup',
+    REFRESH_MODELS: 'molink:refreshModels',
+  },
   decisions: {
     GET_SETTINGS: 'decisions:getSettings',
     SET_SETTINGS: 'decisions:setSettings',

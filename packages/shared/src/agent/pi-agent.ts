@@ -2229,6 +2229,10 @@ export class PiAgent extends BaseAgent {
             data: att.base64,
             mimeType: att.mimeType,
           });
+          // OEM: tell the agent where the image lives so tools (MoLink edit_image) can read it.
+          if (att.storedPath || att.path) {
+            attachmentParts.push(`[Attached image: ${att.name}]\n[Stored at: ${att.storedPath || att.path}]`);
+          }
         } else if (att.mimeType?.startsWith('image/') && (att.storedPath || att.path)) {
           attachmentParts.push(`[Attached image: ${att.name}]\n[Stored at: ${att.storedPath || att.path}]`);
         } else if (att.mimeType === 'application/pdf' && att.storedPath) {

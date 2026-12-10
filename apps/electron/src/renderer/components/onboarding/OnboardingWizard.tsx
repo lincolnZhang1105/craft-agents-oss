@@ -8,8 +8,10 @@ import { CompletionStep } from "./CompletionStep"
 import { GitBashWarning, type GitBashStatus } from "./GitBashWarning"
 import type { ApiKeySubmitData } from "../apisetup"
 import type { CustomEndpointApi } from '@config/llm-connections'
+import { MolinkLoginStep } from "@/oem/MolinkLoginStep" // OEM
 
 export type OnboardingStep =
+  | 'molink-login' // OEM: MoLink sign-in, the default first screen
   | 'welcome'
   | 'git-bash'
   | 'provider-select'
@@ -66,6 +68,11 @@ interface OnboardingWizardProps {
   // Local model
   onSubmitLocalModel?: (data: LocalModelSubmitData) => void
 
+  // OEM: MoLink sign-in finished (token stored, a group connected)
+  onMolinkSignedIn?: () => void
+  // OEM: leave MoLink sign-in for the upstream provider picker
+  onUseOtherProvider?: () => void
+
   // Edit mode (pre-fill existing connection values)
   editInitialValues?: {
     apiKey?: string
@@ -112,12 +119,23 @@ export function OnboardingWizard({
   onSkipSetup,
   // Local model
   onSubmitLocalModel,
+  onMolinkSignedIn,
+  onUseOtherProvider,
   // Edit mode
   editInitialValues,
   className
 }: OnboardingWizardProps) {
   const renderStep = () => {
     switch (state.step) {
+      // OEM: MoLink sign-in
+      case 'molink-login':
+        return (
+          <MolinkLoginStep
+            onSignedIn={() => onMolinkSignedIn?.()}
+            onUseOtherProvider={onUseOtherProvider}
+          />
+        )
+
       case 'welcome':
         return (
           <WelcomeStep

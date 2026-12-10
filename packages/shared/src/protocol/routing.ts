@@ -342,6 +342,14 @@ export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
 
   // decisions — the decision layer's settings and keys live on the server whose sessions ask the
   // model (it can reuse that server's LLM connections); the Laya probe tests what that server reaches
+  // OEM: MoLink account state lives with the LLM connections it manages.
+  RPC_CHANNELS.molink.GET_STATUS,
+  RPC_CHANNELS.molink.START_LOGIN,
+  RPC_CHANNELS.molink.CANCEL_LOGIN,
+  RPC_CHANNELS.molink.SIGN_IN_WITH_TOKEN,
+  RPC_CHANNELS.molink.SIGN_OUT,
+  RPC_CHANNELS.molink.CONNECT_GROUP,
+  RPC_CHANNELS.molink.REFRESH_MODELS,
   RPC_CHANNELS.decisions.GET_SETTINGS,
   RPC_CHANNELS.decisions.SET_SETTINGS,
   RPC_CHANNELS.decisions.GET_STATUS,

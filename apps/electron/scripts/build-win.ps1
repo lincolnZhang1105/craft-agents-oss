@@ -10,7 +10,7 @@ $RootDir = Split-Path -Parent (Split-Path -Parent $ElectronDir)
 # Configuration
 $BunVersion = "bun-v1.3.9"  # Pinned version for reproducible builds
 
-Write-Host "=== Building Craft Agents Windows Installer using electron-builder ===" -ForegroundColor Cyan
+Write-Host "=== Building MoLink Workbench Windows Installer using electron-builder ===" -ForegroundColor Cyan  # OEM
 
 # Debug: System information
 Write-Host ""
@@ -152,6 +152,36 @@ try {
     Start-Sleep -Seconds 3
 } finally {
     Remove-Item -Recurse -Force $TempDir -ErrorAction SilentlyContinue
+}
+
+# OEM: 3b. Bundle Git for Windows (PortableGit) so the agent's Bash tool works without
+# a separate Git install. Shipped as an extraResource at resources\git (electron-builder.yml);
+# the app prefers it when the user has not picked a Git Bash themselves.
+$GitVersion = if ($env:MOLINK_PORTABLE_GIT_VERSION) { $env:MOLINK_PORTABLE_GIT_VERSION } else { "2.47.1" }
+$GitTag = "v$GitVersion.windows.1"
+$GitArchive = "PortableGit-$GitVersion-64-bit.7z.exe"
+$GitUrl = if ($env:MOLINK_PORTABLE_GIT_URL) { $env:MOLINK_PORTABLE_GIT_URL } else { "https://github.com/git-for-windows/git/releases/download/$GitTag/$GitArchive" }
+$GitDest = "$ElectronDir\vendor\git"
+Write-Host "Downloading PortableGit $GitVersion..."
+$GitTemp = Join-Path $env:TEMP "portable-git-$(Get-Random)"
+New-Item -ItemType Directory -Force -Path $GitTemp | Out-Null
+try {
+    $GitExe = Join-Path $GitTemp $GitArchive
+    Invoke-WebRequest -Uri $GitUrl -OutFile $GitExe -UseBasicParsing
+    if ($env:MOLINK_PORTABLE_GIT_SHA256) {
+        $actual = (Get-FileHash $GitExe -Algorithm SHA256).Hash
+        if ($actual -ne $env:MOLINK_PORTABLE_GIT_SHA256.ToUpper()) { throw "PortableGit checksum mismatch: $actual" }
+    }
+    Remove-Item -Recurse -Force $GitDest -ErrorAction SilentlyContinue
+    # The archive is a 7-Zip self-extractor: -o<dir> -y extracts silently.
+    $proc = Start-Process -FilePath $GitExe -ArgumentList "-o`"$GitDest`"", "-y" -Wait -PassThru -NoNewWindow
+    if ($proc.ExitCode -ne 0) { throw "PortableGit extraction failed ($($proc.ExitCode))" }
+    if (-not (Test-Path "$GitDest\bin\bash.exe")) { throw "PortableGit has no bin\bash.exe" }
+    # Docs are ~50 MB the app never needs.
+    Remove-Item -Recurse -Force "$GitDest\mingw64\share\doc" -ErrorAction SilentlyContinue
+    Write-Host "  Git Bash: $GitDest\bin\bash.exe" -ForegroundColor Green
+} finally {
+    Remove-Item -Recurse -Force $GitTemp -ErrorAction SilentlyContinue
 }
 
 # 4. Copy SDK from root node_modules (monorepo hoisting).
@@ -428,6 +458,9 @@ while (-not $builderSuccess -and $builderRetry -lt $maxBuilderRetries) {
         Start-Sleep -Seconds 1
     }
 
+    # OEM: code signing is optional. electron-builder signs only when CSC_LINK (a .pfx path or
+    # base64) and CSC_KEY_PASSWORD are set; otherwise the installer is unsigned and SmartScreen warns.
+    if (-not $env:CSC_LINK) { Write-Host "  CSC_LINK not set: building an UNSIGNED installer" -ForegroundColor Yellow }
     npx electron-builder --win --x64 2>&1 | Tee-Object -Variable builderOutput
 
     if ($LASTEXITCODE -eq 0) {

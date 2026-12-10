@@ -131,6 +131,7 @@ import { addTurnUsage, branchStartTotals, type BranchParent } from './turn-usage
 // Import from server-core domain utilities
 import { sanitizeForTitle, shouldActivateBrowserOverlay, normalizeBrowserToolName, rollbackFailedBranchCreation, releaseBrowserOwnershipOnForcedStop } from '@craft-agent/server-core/domain'
 import { resizeImageForAPI, resizeIconBuffer } from '@craft-agent/server-core/services'
+import { ensureMolinkImageSource } from '../oem/molink-image-source' // OEM: built-in image source
 export { sanitizeForTitle }
 
 // Module-level platform ref — set once during init via setSessionPlatform()
@@ -3338,6 +3339,7 @@ export class SessionManager implements ISessionManager {
     // Get new session defaults from workspace config (with global fallback)
     // Options.permissionMode overrides the workspace default (used by EditPopover for auto-execute)
     const workspaceRootPath = workspace.rootPath
+    try { ensureMolinkImageSource(workspaceRootPath) } catch (error) { sessionLog.warn(`MoLink image source: ${error}`) } // OEM
     const wsConfig = loadWorkspaceConfig(workspaceRootPath)
     const globalDefaults = loadConfigDefaults()
 

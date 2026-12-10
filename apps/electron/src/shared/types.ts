@@ -627,6 +627,15 @@ export interface ElectronAPI {
   getDecisionLayerSettings(): Promise<DecisionLayerSettings>
   setDecisionLayerSettings(patch: DecisionLayerSettingsPatch): Promise<DecisionLayerSettings>
   getDecisionLayerStatus(): Promise<DecisionLayerStatus>
+
+  // OEM: MoLink account, groups and models
+  molinkGetStatus(): Promise<import('@molink/oem/account').MolinkStatus>
+  molinkStartLogin(): Promise<import('@molink/oem/account').MolinkStatus>
+  molinkCancelLogin(): Promise<void>
+  molinkSignInWithToken(token: string): Promise<import('@molink/oem/account').MolinkStatus>
+  molinkSignOut(): Promise<void>
+  molinkConnectGroup(group: string): Promise<{ slug: string; defaultModel?: string; models: string[] }>
+  molinkRefreshModels(slug: string): Promise<string[]>
   setDecisionApiKey(provider: DecisionProviderId, apiKey: string): Promise<void>
   deleteDecisionApiKey(provider: DecisionProviderId): Promise<boolean>
   testDecisionConnection(options?: { settings?: DecisionLayerSettingsPatch; apiKey?: string }): Promise<DecisionTestResult>

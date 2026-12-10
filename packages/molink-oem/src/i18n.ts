@@ -44,3 +44,65 @@ export function repairCachedLanguage(storage: Pick<Storage, 'getItem' | 'setItem
 export function markLanguageUserPicked(storage: Pick<Storage, 'setItem'> | undefined): void {
   storage?.setItem('molink.i18n.userPicked', '1')
 }
+
+/**
+ * MoLink UI strings, merged into every locale at init (`addResourceBundle`),
+ * so upstream locale JSON never changes. Locales without an entry fall back
+ * to zh-Hans/en through i18next's fallback chain.
+ */
+export const MOLINK_MESSAGES: Record<string, Record<string, string>> = {
+  'zh-Hans': {
+    'molink.login.title': '登录 MoLink',
+    'molink.login.description': '用 MoLink 账号登录后即可使用，余额、分组和模型都和网站同步。',
+    'molink.login.browser': '在浏览器中登录',
+    'molink.login.waiting': '请在浏览器中完成登录并点「授权」…',
+    'molink.login.cancel': '取消',
+    'molink.login.pasteToggle': '用访问令牌登录',
+    'molink.login.pasteTitle': '粘贴访问令牌',
+    'molink.login.pasteHint': '在 MoLink「安全设置 → 访问令牌」新建令牌，勾选「个人资料：读取」与「API 密钥：读取 / 写入 / 查看」，然后粘贴到这里。',
+    'molink.login.pastePlaceholder': 'nap_…',
+    'molink.login.pasteSubmit': '登录',
+    'molink.login.openTokenPage': '打开访问令牌页面',
+    'molink.login.noAccount': '还没有账号？',
+    'molink.login.register': '注册 MoLink',
+    'molink.login.otherProviders': '使用其他 AI 服务',
+    'molink.balance.label': '余额',
+    'molink.balance.topUp': '充值',
+    'molink.balance.unavailable': '余额不可用',
+    'molink.balance.signIn': '登录 MoLink',
+    'molink.balance.reSignIn': '重新登录',
+    'molink.groups.title': 'MoLink 分组',
+    'molink.groups.add': '添加分组',
+    'molink.groups.connecting': '正在准备分组…',
+    'molink.groups.empty': '这个分组暂时没有可用的对话模型',
+    'molink.groups.ratio': '倍率 {{ratio}}',
+    'molink.account.signOut': '退出 MoLink',
+  },
+  en: {
+    'molink.login.title': 'Sign in to MoLink',
+    'molink.login.description': 'Sign in with your MoLink account. Balance, groups and models stay in sync with the website.',
+    'molink.login.browser': 'Sign in with browser',
+    'molink.login.waiting': 'Finish signing in in your browser and click Authorize…',
+    'molink.login.cancel': 'Cancel',
+    'molink.login.pasteToggle': 'Use an access token',
+    'molink.login.pasteTitle': 'Paste an access token',
+    'molink.login.pasteHint': 'In MoLink, open Security settings → Access tokens, create a token with Profile: read and API keys: read / write / reveal, and paste it here.',
+    'molink.login.pastePlaceholder': 'nap_…',
+    'molink.login.pasteSubmit': 'Sign in',
+    'molink.login.openTokenPage': 'Open the access token page',
+    'molink.login.noAccount': 'No account yet?',
+    'molink.login.register': 'Sign up for MoLink',
+    'molink.login.otherProviders': 'Use another AI provider',
+    'molink.balance.label': 'Balance',
+    'molink.balance.topUp': 'Top up',
+    'molink.balance.unavailable': 'Balance unavailable',
+    'molink.balance.signIn': 'Sign in to MoLink',
+    'molink.balance.reSignIn': 'Sign in again',
+    'molink.groups.title': 'MoLink groups',
+    'molink.groups.add': 'Add group',
+    'molink.groups.connecting': 'Preparing group…',
+    'molink.groups.empty': 'This group has no chat models yet',
+    'molink.groups.ratio': 'Ratio {{ratio}}',
+    'molink.account.signOut': 'Sign out of MoLink',
+  },
+}

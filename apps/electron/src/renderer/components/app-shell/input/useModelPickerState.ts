@@ -8,6 +8,8 @@ import {
 } from '@config/llm-connections'
 import { derivePickerMode, type PickerMode } from './picker-mode'
 import { groupConnectionsByProvider, stripPiPrefixForDisplay } from './model-picker-helpers'
+import { isMolinkConnectionSlug } from '@molink/oem/account' // OEM
+import { useMolinkStatus } from '@/oem/molink-store' // OEM
 
 export interface ModelPickerStateInput {
   llmConnections: LlmConnectionWithStatus[]
@@ -73,18 +75,21 @@ export function useModelPickerState({
     return conn.defaultModel ?? null
   }, [effectiveConnectionDetails])
 
+  const molinkStatus = useMolinkStatus() // OEM
   const pickerMode = derivePickerMode({
     connectionUnavailable,
     connectionDefaultModel,
     isEmptySession,
-    connectionCount: llmConnections.length,
+    // OEM: with a MoLink account, the switcher also offers groups not connected yet.
+    connectionCount: llmConnections.length + (molinkStatus?.groups.filter((g) => !g.connected).length ?? 0),
   })
 
   const availableModels = React.useMemo<Array<ModelDefinition | string>>(() => {
     // Connection removed: never fall through to another connection's models
     if (connectionUnavailable) return []
     // Every connection has models (backfillAllConnectionModels); ANTHROPIC_MODELS is a safety net
-    return effectiveConnectionDetails?.models || ANTHROPIC_MODELS
+    // OEM: MoLink groups never fall back to the hardcoded Claude list
+    return effectiveConnectionDetails?.models || (effectiveConnectionDetails && isMolinkConnectionSlug(effectiveConnectionDetails.slug) ? [] : ANTHROPIC_MODELS)
   }, [effectiveConnectionDetails, connectionUnavailable])
 
   const thinkingDisabled = React.useMemo(() => {

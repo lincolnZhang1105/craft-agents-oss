@@ -195,6 +195,10 @@ export function registerSystemCoreHandlers(server: RpcServer, deps: HandlerDeps)
     }
 
     const commonPaths = [
+      // OEM: Git for Windows bundled with the MoLink Workbench installer (resources\git).
+      ...((process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
+        ? [join((process as NodeJS.Process & { resourcesPath?: string }).resourcesPath!, 'git', 'bin', 'bash.exe')]
+        : []),
       'C:\\Program Files\\Git\\bin\\bash.exe',
       'C:\\Program Files (x86)\\Git\\bin\\bash.exe',
       join(process.env.LOCALAPPDATA || '', 'Programs', 'Git', 'bin', 'bash.exe'),

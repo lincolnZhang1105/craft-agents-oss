@@ -3,7 +3,7 @@ import { LOCALE_REGISTRY } from "./registry";
 import { SUPPORTED_LANGUAGE_CODES } from "./languages";
 // OEM: MoLink defaults to Simplified Chinese and ignores the OS language list (see @molink/oem/i18n).
 import { DEFAULT_UI_LANGUAGE } from "@molink/oem/brand";
-import { MOLINK_DETECTION_ORDER } from "@molink/oem/i18n";
+import { MOLINK_DETECTION_ORDER, MOLINK_MESSAGES } from "@molink/oem/i18n";
 
 // Build i18next resources from the locale registry.
 const resources = Object.fromEntries(
@@ -47,6 +47,11 @@ export function setupI18n(
       lookupLocalStorage: "i18nextLng",
     },
   } as InitOptions);
+
+  // OEM: MoLink UI strings live outside the upstream locale files.
+  for (const [code, messages] of Object.entries(MOLINK_MESSAGES)) {
+    instance.addResourceBundle(code, "translation", messages, true, false);
+  }
 
   initialized = true;
   return i18n;
