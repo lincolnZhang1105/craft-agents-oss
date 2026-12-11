@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StepFormLayout, StepActions, ContinueButton, BackButton } from '@/components/onboarding/primitives'
 import { MolinkMark } from './MolinkMark'
+import { molinkBrowserLogin, molinkTokenLogin } from './molink-login'
 
 interface MolinkLoginStepProps {
   /** Called once a MoLink token is stored and at least one group is connected. */
@@ -64,7 +65,7 @@ export function MolinkLoginStep({ onSignedIn, onUseOtherProvider }: MolinkLoginS
                 <BackButton onClick={cancel}>{t('molink.login.cancel')}</BackButton>
               </>
             ) : (
-              <ContinueButton onClick={() => run(() => window.electronAPI.molinkStartLogin())}>
+              <ContinueButton onClick={() => run(() => molinkBrowserLogin())}>
                 <LogIn className="mr-2 size-4" />
                 {t('molink.login.browser')}
               </ContinueButton>
@@ -79,7 +80,7 @@ export function MolinkLoginStep({ onSignedIn, onUseOtherProvider }: MolinkLoginS
             <ContinueButton
               loading={busy}
               disabled={!token.trim()}
-              onClick={() => run(() => window.electronAPI.molinkSignInWithToken(token.trim()))}
+              onClick={() => run(() => molinkTokenLogin(token.trim()))}
             >
               {t('molink.login.pasteSubmit')}
             </ContinueButton>
@@ -100,7 +101,7 @@ export function MolinkLoginStep({ onSignedIn, onUseOtherProvider }: MolinkLoginS
               placeholder={t('molink.login.pastePlaceholder')}
               onChange={(e) => setToken(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter' && token.trim() && !busy) void run(() => window.electronAPI.molinkSignInWithToken(token.trim()))
+                if (e.key === 'Enter' && token.trim() && !busy) void run(() => molinkTokenLogin(token.trim()))
               }}
             />
             <Button variant="link" size="sm" className="self-start" onClick={() => window.electronAPI.openUrl(MOLINK_ACCESS_TOKEN_SETTINGS_URL)}>

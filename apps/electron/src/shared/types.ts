@@ -630,9 +630,13 @@ export interface ElectronAPI {
 
   // OEM: MoLink account, groups and models
   molinkGetStatus(): Promise<import('@molink/oem/account').MolinkStatus>
-  molinkStartLogin(): Promise<import('@molink/oem/account').MolinkStatus>
+  /** Opens the browser and returns at once; collect the result with molinkWaitLogin. */
+  molinkStartLogin(): Promise<void>
+  /** Long-polls (under the 30 s RPC timeout) until the login started by molinkStartLogin / molinkSignInWithToken finishes. */
+  molinkWaitLogin(): Promise<import('@molink/oem/login-coordinator').LoginWaitResult<import('@molink/oem/account').MolinkStatus>>
   molinkCancelLogin(): Promise<void>
-  molinkSignInWithToken(token: string): Promise<import('@molink/oem/account').MolinkStatus>
+  /** Starts signing in with a pasted token; collect the result with molinkWaitLogin. */
+  molinkSignInWithToken(token: string): Promise<void>
   molinkSignOut(): Promise<void>
   molinkConnectGroup(group: string): Promise<{ slug: string; defaultModel?: string; models: string[] }>
   molinkRefreshModels(slug: string): Promise<string[]>

@@ -151,6 +151,14 @@ describe('chooseLiveModels', () => {
     expect(live.defaultModel).toBe('claude-sonnet-5-5')
   })
 
+  test('a slow relay never holds up connecting past the time budget', async () => {
+    const started = Date.now()
+    const live = await chooseLiveModels(ids, () => new Promise<boolean>(() => {}), 6, 50)
+    expect(Date.now() - started).toBeLessThan(1000)
+    expect(live.defaultModel).toBe('claude-opus-5-5')
+    expect(live.dead).toEqual([])
+  })
+
   test('stops probing after the budget and assumes the rest work', async () => {
     let calls = 0
     const live = await chooseLiveModels(ids, async () => (calls++, false), 2)

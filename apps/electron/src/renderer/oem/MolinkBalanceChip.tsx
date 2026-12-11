@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@craft-agent/ui'
 import { MOLINK_TOPUP_URL } from '@molink/oem/brand'
 import { cn } from '@/lib/utils'
 import { formatUsd, refreshMolinkStatus, useMolinkStatus } from './molink-store'
+import { molinkBrowserLogin } from './molink-login'
 
 export function MolinkBalanceChip({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation()
@@ -25,7 +26,7 @@ export function MolinkBalanceChip({ compact = false }: { compact?: boolean }) {
 
   const onClick = () => {
     if (status.needsSignIn) {
-      void window.electronAPI.molinkStartLogin().finally(() => refreshMolinkStatus(true))
+      void molinkBrowserLogin().catch(() => {}).finally(() => refreshMolinkStatus(true))
       return
     }
     void window.electronAPI.openUrl(MOLINK_TOPUP_URL)

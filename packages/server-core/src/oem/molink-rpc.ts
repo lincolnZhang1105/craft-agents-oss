@@ -27,7 +27,8 @@ import {
 import { loadStoredConfig, saveConfig } from '@craft-agent/shared/config/storage'
 import { getCredentialManager } from '@craft-agent/shared/credentials'
 import { MolinkAccountService, isMolinkConnectionSlug, type MolinkConnectionSpec, type MolinkHost, type MolinkProfile } from '@molink/oem/account'
-import { startBrowserLogin, type LoginSession } from '@molink/oem/login'
+import { startBrowserLogin } from '@molink/oem/login'
+import { LoginCoordinator } from '@molink/oem/login-coordinator'
 import { CLIENT_OPEN_EXTERNAL } from '@craft-agent/server-core/transport'
 import type { RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handlers/handler-deps'
@@ -37,6 +38,7 @@ import { ensureMolinkImageSource } from './molink-image-source'
 export const MOLINK_HANDLED_CHANNELS = [
   RPC_CHANNELS.molink.GET_STATUS,
   RPC_CHANNELS.molink.START_LOGIN,
+  RPC_CHANNELS.molink.WAIT_LOGIN,
   RPC_CHANNELS.molink.CANCEL_LOGIN,
   RPC_CHANNELS.molink.SIGN_IN_WITH_TOKEN,
   RPC_CHANNELS.molink.SIGN_OUT,
@@ -106,8 +108,6 @@ export function createMolinkHost(deps: HandlerDeps, notify: () => void): MolinkH
   }
 }
 
-let activeLogin: LoginSession | null = null
-
 export function registerMolinkHandlers(server: RpcServer, deps: HandlerDeps): void {
   const notify = () => server.push(RPC_CHANNELS.llmConnections.CHANGED, { to: 'all' })
   const service = new MolinkAccountService(createMolinkHost(deps, notify))
@@ -123,29 +123,35 @@ export function registerMolinkHandlers(server: RpcServer, deps: HandlerDeps): vo
 
   server.handle(RPC_CHANNELS.molink.GET_STATUS, async () => service.status())
 
-  server.handle(RPC_CHANNELS.molink.START_LOGIN, async (ctx) => {
-    activeLogin?.cancel()
-    const session = await startBrowserLogin()
-    activeLogin = session
-    await server.invokeClient(ctx.clientId, CLIENT_OPEN_EXTERNAL, session.authorizeUrl).catch((error) => {
-      deps.platform.logger?.warn(`[molink] could not open the browser: ${error}`)
-    })
-    try {
-      const grant = await session.result
-      return await service.signIn(grant.accessToken, grant.expiresAt)
-    } finally {
-      if (activeLogin === session) activeLogin = null
-    }
+  // Login takes as long as the user needs in the browser, plus the first group's
+  // key and model probes; every RPC call times out after 30 s. So start/signIn
+  // return at once and the renderer long-polls WAIT_LOGIN.
+  let openFor: string | null = null
+  const login = new LoginCoordinator({
+    startSession: () => startBrowserLogin(),
+    openBrowser: async (url) => {
+      if (!openFor) return
+      await server.invokeClient(openFor, CLIENT_OPEN_EXTERNAL, url).catch((error) => {
+        deps.platform.logger?.warn(`[molink] could not open the browser: ${error}`)
+      })
+    },
+    signIn: (grant) => service.signIn(grant.accessToken, grant.expiresAt),
   })
 
+  server.handle(RPC_CHANNELS.molink.START_LOGIN, async (ctx) => {
+    openFor = ctx.clientId
+    await login.start()
+  })
+
+  server.handle(RPC_CHANNELS.molink.WAIT_LOGIN, async () => login.wait())
+
   server.handle(RPC_CHANNELS.molink.CANCEL_LOGIN, async () => {
-    activeLogin?.cancel()
-    activeLogin = null
+    login.cancel()
   })
 
   server.handle(RPC_CHANNELS.molink.SIGN_IN_WITH_TOKEN, async (_ctx, token: unknown) => {
-    if (typeof token !== 'string') throw new Error('访问令牌不能为空')
-    return service.signIn(token)
+    if (typeof token !== 'string' || !token.trim()) throw new Error('访问令牌不能为空')
+    login.startWithToken(token)
   })
 
   server.handle(RPC_CHANNELS.molink.SIGN_OUT, async () => service.signOut())

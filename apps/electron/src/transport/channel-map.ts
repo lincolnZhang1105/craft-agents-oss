@@ -337,6 +337,7 @@ export const CHANNEL_MAP = {
   // OEM: MoLink account, groups and models
   molinkGetStatus: invoke(RPC_CHANNELS.molink.GET_STATUS),
   molinkStartLogin: invoke(RPC_CHANNELS.molink.START_LOGIN),
+  molinkWaitLogin: invoke(RPC_CHANNELS.molink.WAIT_LOGIN),
   molinkCancelLogin: invoke(RPC_CHANNELS.molink.CANCEL_LOGIN),
   molinkSignInWithToken: invoke(RPC_CHANNELS.molink.SIGN_IN_WITH_TOKEN),
   molinkSignOut: invoke(RPC_CHANNELS.molink.SIGN_OUT),

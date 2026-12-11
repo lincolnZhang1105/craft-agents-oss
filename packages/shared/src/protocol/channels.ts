@@ -352,6 +352,7 @@ export const RPC_CHANNELS = {
   molink: {
     GET_STATUS: 'molink:getStatus',
     START_LOGIN: 'molink:startLogin',
+    WAIT_LOGIN: 'molink:waitLogin',
     CANCEL_LOGIN: 'molink:cancelLogin',
     SIGN_IN_WITH_TOKEN: 'molink:signInWithToken',
     SIGN_OUT: 'molink:signOut',

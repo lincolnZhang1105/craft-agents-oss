@@ -14,7 +14,8 @@
     "./account": "./src/account.ts",
     "./login": "./src/login.ts",
     "./image-source": "./src/image-source.ts",
-    "./announcements": "./src/announcements.ts"
+    "./announcements": "./src/announcements.ts",
+    "./login-coordinator": "./src/login-coordinator.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

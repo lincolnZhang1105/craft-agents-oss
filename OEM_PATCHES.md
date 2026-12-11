@@ -54,6 +54,14 @@ URLs (attribution stays).
 | `apps/electron/src/main/auto-update.ts` | `autoUpdater.setFeedURL(UPDATE_FEED_URL)` at runtime, so no feed file can point back at Craft |
 | `apps/electron/resources/icon.{ico,icns,png}`, `source.png`, `src/renderer/oem/molink-logo.png` | MoLink icon from the site's 768 px logo (`getmolinkapi.com/assets/molink-logo.png`): rounded tile cropped out, upscaled to 1024 px; Windows/PNG full-bleed, icns on Apple's 824/1024 grid. `resources/Assets.car` (Craft's macOS 26 Liquid Glass icon) deleted, so `afterPack.cjs` skips it and macOS uses `icon.icns`; to get Liquid Glass back, build a MoLink `icon.icon` and compile it with `actool` on a Mac |
 
+### Login vs the 30 s RPC timeout
+Every renderer→server RPC times out after 30 s (`REQUEST_TIMEOUT_MS`), but browser login waits for the user, then signs in (account, groups, first group key, model probes). 0.16.6: `molink:startLogin` / `molink:signInWithToken` return at once; the renderer long-polls the new `molink:waitLogin` (20 s windows) via `apps/electron/src/renderer/oem/molink-login.ts`; `packages/molink-oem/src/login-coordinator.ts` owns the session. Model probing is capped at 12 s total (10 s per request).
+
+| File | Change |
+|---|---|
+| `packages/shared/src/protocol/channels.ts`, `routing.ts` | `molink:waitLogin` |
+| `apps/electron/src/transport/channel-map.ts`, `apps/electron/src/shared/types.ts` | `molinkWaitLogin`; start/token sign-in now return `void` |
+
 ### Announcements (What's New → MoLink 公告)
 | File | Change |
 |---|---|

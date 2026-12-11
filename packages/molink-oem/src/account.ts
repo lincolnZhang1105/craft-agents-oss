@@ -116,15 +116,25 @@ export async function chooseLiveModels(
   ids: string[],
   probe: (model: string) => Promise<boolean>,
   maxProbes = 6,
+  /** Total probing time; past it the remaining models are assumed usable. Keeps
+   * connecting a group well under the app's 30 s RPC timeout on slow links. */
+  budgetMs = 12_000,
+  now: () => number = Date.now,
 ): Promise<{ ordered: string[]; defaultModel?: string; miniModel?: string; dead: string[] }> {
   const dead: string[] = []
   const alive = new Map<string, boolean>()
   let probes = 0
+  const deadline = now() + budgetMs
   const check = async (id: string) => {
     if (!alive.has(id)) {
-      if (probes >= maxProbes) return true // out of budget: assume usable
+      // Out of budget (count or time): assume usable.
+      if (probes >= maxProbes || now() >= deadline) return true
       probes++
-      alive.set(id, await probe(id))
+      const remaining = Math.max(0, deadline - now())
+      let timer: ReturnType<typeof setTimeout> | undefined
+      // A probe that outlives the budget counts as usable: slow is not down.
+      const timedOut = new Promise<boolean>((resolve) => { timer = setTimeout(() => resolve(true), remaining) })
+      alive.set(id, await Promise.race([probe(id), timedOut]).finally(() => clearTimeout(timer)))
       if (!alive.get(id)) dead.push(id)
     }
     return alive.get(id)!
