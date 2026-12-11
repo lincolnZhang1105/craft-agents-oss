@@ -19,6 +19,17 @@ const path = require('path');
 const fs = require('fs');
 
 module.exports = async function afterPack(context) {
+  // OEM: on Windows bun ships once as an extraResource (resources/vendor/bun),
+  // which every runtime lookup tries first. The top-level `files` include of
+  // vendor/bun still lands a second ~110 MB copy in resources/app/vendor; drop it.
+  if (context.electronPlatformName === 'win32') {
+    const extra = path.join(context.appOutDir, 'resources', 'vendor', 'bun', 'bun.exe');
+    const dup = path.join(context.appOutDir, 'resources', 'app', 'vendor');
+    if (fs.existsSync(extra) && fs.existsSync(dup)) {
+      fs.rmSync(dup, { recursive: true, force: true });
+      console.log(`afterPack: removed duplicate ${dup}`);
+    }
+  }
   // Only process macOS builds
   if (context.electronPlatformName !== 'darwin') {
     console.log('Skipping Liquid Glass icon (not macOS)');

@@ -190,6 +190,10 @@ win:
     # See: https://github.com/electron-userland/electron-builder/issues/8250
     - "!vendor/bun/**/*"
     - "!**/resources/bin/win32-x64/**"
+    # OEM: vendor/ (PortableGit ~370 MB, Bun ~110 MB) ships once via extraResources
+    # below (resources/git, resources/vendor/bun). Without this the default **/*
+    # copied it a second time into resources/app/vendor.
+    - "!vendor/**/*"
   # Copy executables as extraResources to avoid EBUSY file locking (see comment above)
   extraResources:
     - from: node_modules/@anthropic-ai/claude-agent-sdk
