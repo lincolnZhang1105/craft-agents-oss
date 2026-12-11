@@ -51,7 +51,14 @@ URLs (attribution stays).
 | `apps/electron/package.json` | package name, description, author, homepage |
 | `apps/electron/src/main/index.ts` | `app.setName('MoLink Workbench')`, Windows AppUserModelId; bundled Bun lookup also at `resources/vendor/bun` (Windows extraResource; upstream never found it); bundled Git Bash fallback |
 | `apps/electron/src/main/auto-update.ts` | `autoUpdater.setFeedURL(UPDATE_FEED_URL)` at runtime, so no feed file can point back at Craft |
-| `apps/electron/resources/icon.{ico,icns,png}`, `source.png` | MoLink icon (placeholder upscaled from the 180 px logo — replace with a ≥1024 px original) |
+| `apps/electron/resources/icon.{ico,icns,png}`, `source.png`, `src/renderer/oem/molink-logo.png` | MoLink icon from the site's 768 px logo (`getmolinkapi.com/assets/molink-logo.png`): rounded tile cropped out, upscaled to 1024 px; Windows/PNG full-bleed, icns on Apple's 824/1024 grid. `resources/Assets.car` (Craft's macOS 26 Liquid Glass icon) deleted, so `afterPack.cjs` skips it and macOS uses `icon.icns`; to get Liquid Glass back, build a MoLink `icon.icon` and compile it with `actool` on a Mac |
+
+### Announcements (What's New → MoLink 公告)
+| File | Change |
+|---|---|
+| `packages/server-core/src/handlers/rpc/system.ts` | `releaseNotes.GET` / `GET_LATEST_VERSION` return MoLink website announcements (`/api/status` `announcements`, via `server-core/src/oem/molink-announcements.ts`, cached offline); bundled Craft notes only when there is neither network nor cache |
+| `apps/electron/src/renderer/components/app-shell/AppShell.tsx` | megaphone icon; unread check also every 30 min |
+| `packages/molink-oem/src/i18n.ts` | overrides upstream `sidebar.whatsNew` → 公告 / Announcements (no locale JSON change) |
 
 ### Language (Windows zh-CN picked Japanese)
 Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list

@@ -23,7 +23,7 @@ import {
   Inbox,
   Globe,
   FolderOpen,
-  Cake,
+  Megaphone, // OEM: What's New shows MoLink announcements
   Calendar,
   Layers,
   ListTodo,
@@ -271,12 +271,16 @@ function AppShellContent({
   const [hasUnseenReleaseNotes, setHasUnseenReleaseNotes] = React.useState(false)
 
   // Check for unseen release notes on mount
+  // OEM: these are MoLink website announcements, so re-check every 30 minutes too.
   useEffect(() => {
-    window.electronAPI.getLatestReleaseVersion().then((latestVersion) => {
+    const check = () => window.electronAPI.getLatestReleaseVersion().then((latestVersion) => {
       if (!latestVersion) return
       const lastSeen = storage.get(storage.KEYS.whatsNewLastSeenVersion, '')
       setHasUnseenReleaseNotes(lastSeen !== latestVersion)
-    })
+    }).catch(() => {})
+    check()
+    const timer = window.setInterval(check, 30 * 60 * 1000)
+    return () => window.clearInterval(timer)
   }, [])
 
   const [isResizing, setIsResizing] = React.useState<'sidebar' | 'session-list' | null>(null)
@@ -2377,10 +2381,10 @@ function AppShellContent({
       title: t("sidebar.whatsNew"),
       icon: hasUnseenReleaseNotes ? (
         <span className="relative">
-          <Cake className="h-3.5 w-3.5" />
+          <Megaphone className="h-3.5 w-3.5" />
           <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-accent" />
         </span>
-      ) : Cake,
+      ) : Megaphone,
       variant: "ghost" as const,
       onClick: handleWhatsNewClick,
     },

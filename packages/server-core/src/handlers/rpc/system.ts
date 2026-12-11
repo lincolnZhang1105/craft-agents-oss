@@ -10,6 +10,8 @@ import { validateFilePath, getWorkspaceAllowedDirs } from '@craft-agent/server-c
 import type { RpcServer } from '@craft-agent/server-core/transport'
 import type { HandlerDeps } from '../handler-deps'
 import { runGit } from '../../services/git'
+// OEM: MoLink announcements feed the What's New panel.
+import { getMolinkAnnouncementsMarkdown, getMolinkAnnouncementsVersion } from '../../oem/molink-announcements'
 import {
   requestClientOpenExternal,
   requestClientOpenPath,
@@ -170,14 +172,15 @@ export function registerSystemCoreHandlers(server: RpcServer, deps: HandlerDeps)
   })
 
   // Release notes
+  // OEM: "What's New" shows MoLink website announcements; bundled notes are the offline fallback.
   server.handle(RPC_CHANNELS.releaseNotes.GET, async () => {
     const { getCombinedReleaseNotes } = require('@craft-agent/shared/release-notes') as typeof import('@craft-agent/shared/release-notes')
-    return getCombinedReleaseNotes()
+    return getMolinkAnnouncementsMarkdown({ fallbackMarkdown: getCombinedReleaseNotes })
   })
 
   server.handle(RPC_CHANNELS.releaseNotes.GET_LATEST_VERSION, async () => {
     const { getLatestReleaseVersion } = require('@craft-agent/shared/release-notes') as typeof import('@craft-agent/shared/release-notes')
-    return getLatestReleaseVersion()
+    return getMolinkAnnouncementsVersion({ fallbackVersion: getLatestReleaseVersion })
   })
 
   // Current branch of a directory: null outside a repo, on a detached HEAD, or without git.

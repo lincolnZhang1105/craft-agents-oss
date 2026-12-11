@@ -13,7 +13,8 @@
     "./i18n": "./src/i18n.ts",
     "./account": "./src/account.ts",
     "./login": "./src/login.ts",
-    "./image-source": "./src/image-source.ts"
+    "./image-source": "./src/image-source.ts",
+    "./announcements": "./src/announcements.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

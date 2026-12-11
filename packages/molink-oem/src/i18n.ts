@@ -77,6 +77,8 @@ export const MOLINK_MESSAGES: Record<string, Record<string, string>> = {
     'molink.groups.empty': '这个分组暂时没有可用的对话模型',
     'molink.groups.ratio': '倍率 {{ratio}}',
     'molink.account.signOut': '退出 MoLink',
+    // Upstream key, overridden: the panel shows MoLink website announcements.
+    'sidebar.whatsNew': '公告',
   },
   en: {
     'molink.login.title': 'Sign in to MoLink',
@@ -104,5 +106,6 @@ export const MOLINK_MESSAGES: Record<string, Record<string, string>> = {
     'molink.groups.empty': 'This group has no chat models yet',
     'molink.groups.ratio': 'Ratio {{ratio}}',
     'molink.account.signOut': 'Sign out of MoLink',
+    'sidebar.whatsNew': 'Announcements',
   },
 }
