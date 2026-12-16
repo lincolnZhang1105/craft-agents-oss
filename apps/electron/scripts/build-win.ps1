@@ -358,6 +358,25 @@ try {
     Pop-Location
 }
 
+# OEM: the Pi agent server bundle (MoLink groups run on the Pi backend).
+# Mac/Linux builds get it through scripts/build/common.ts (buildSubprocessServers +
+# copyPiAgentServer); this Windows script builds main with esbuild directly and
+# skipped both, so every packaged build threw "piServerPath not configured".
+Write-Host "  Building Pi agent server..."
+Push-Location $RootDir
+try {
+    bun run --cwd packages/pi-agent-server build
+    if ($LASTEXITCODE -ne 0) { throw "Pi agent server build failed" }
+} finally {
+    Pop-Location
+}
+$PiSource = "$RootDir\packages\pi-agent-server\dist"
+$PiDest = "$ElectronDir\resources\pi-agent-server"
+if (-not (Test-Path "$PiSource\index.js")) { throw "Pi agent server bundle missing: $PiSource\index.js" }
+if (Test-Path $PiDest) { Remove-Item -Recurse -Force $PiDest }
+Copy-Item -Recurse $PiSource $PiDest
+Write-Host "  Pi agent server copied to $PiDest" -ForegroundColor Green
+
 # 7. Package with electron-builder
 Write-Host "Packaging app with electron-builder..."
 
