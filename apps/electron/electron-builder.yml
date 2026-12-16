@@ -214,10 +214,14 @@ win:
       to: messaging-whatsapp-worker/worker.cjs
 
 nsis:
-  oneClick: true
+  # OEM: assisted installer so the user can choose the install folder. oneClick: true
+  # installs silently into %LOCALAPPDATA%\Programs with no choice.
+  oneClick: false
+  allowToChangeInstallationDirectory: true
   # Per-user install to %LOCALAPPDATA%\Programs\ (not Program Files).
   # Bun subprocess cannot read/write files in Program Files due to Windows permissions.
   perMachine: false
+  allowElevation: false
   deleteAppDataOnUninstall: true
   # OEM: Chinese installer UI and a stable shortcut name.
   installerLanguages:
@@ -226,6 +230,10 @@ nsis:
   language: "2052"
   shortcutName: MoLink Workbench
   uninstallDisplayName: MoLink Workbench
+  # OEM: resources/installer.nsh recreates the desktop and Start Menu shortcuts on update.
+  # With allowToChangeInstallationDirectory, electron-builder's keep-shortcuts path is off,
+  # so an update deletes the shortcuts and never recreates them.
+  include: resources/installer.nsh
 
 linux:
   icon: resources/icon.png
