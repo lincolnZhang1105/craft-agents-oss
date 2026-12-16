@@ -115,13 +115,13 @@ try {
     $ChecksumUrl = "https://github.com/oven-sh/bun/releases/download/$BunVersion/SHASUMS256.txt"
 
     Write-Host "Downloading from $ZipUrl..."
-    Invoke-WebRequest -Uri $ZipUrl -OutFile "$TempDir\$BunDownload.zip"
+    Invoke-WebRequest -Uri $ZipUrl -OutFile "$TempDir$BunDownload.zip"
     Invoke-WebRequest -Uri $ChecksumUrl -OutFile "$TempDir\SHASUMS256.txt"
 
     # Verify checksum
     Write-Host "Verifying checksum..."
     $ExpectedHash = (Get-Content "$TempDir\SHASUMS256.txt" | Select-String "$BunDownload.zip").ToString().Split(" ")[0]
-    $ActualHash = (Get-FileHash "$TempDir\$BunDownload.zip" -Algorithm SHA256).Hash.ToLower()
+    $ActualHash = (Get-FileHash "$TempDir$BunDownload.zip" -Algorithm SHA256).Hash.ToLower()
 
     if ($ActualHash -ne $ExpectedHash) {
         throw "Checksum verification failed! Expected: $ExpectedHash, Got: $ActualHash"
@@ -130,15 +130,15 @@ try {
 
     # Extract and install using robocopy for better file handle management
     Write-Host "Extracting Bun..."
-    Expand-Archive -Path "$TempDir\$BunDownload.zip" -DestinationPath $TempDir -Force
+    Expand-Archive -Path "$TempDir$BunDownload.zip" -DestinationPath $TempDir -Force
 
     # Unblock in temp first (before copy)
-    Unblock-File -Path "$TempDir\$BunDownload\bun.exe" -ErrorAction SilentlyContinue
+    Unblock-File -Path "$TempDir$BunDownload\bun.exe" -ErrorAction SilentlyContinue
 
     # Use robocopy with retries - handles transient file locks better than Copy-Item
     # /R:5 = 5 retries, /W:3 = 3 second wait between retries, /NP = no progress, /NFL /NDL = quiet
     Write-Host "Copying bun.exe with robocopy..."
-    $robocopyResult = robocopy "$TempDir\$BunDownload" "$ElectronDir\vendor\bun" "bun.exe" /R:5 /W:3 /NP /NFL /NDL
+    $robocopyResult = robocopy "$TempDir$BunDownload" "$ElectronDir\vendor\bun" "bun.exe" /R:5 /W:3 /NP /NFL /NDL
     # Robocopy exit codes: 0-7 are success, 8+ are errors
     if ($LASTEXITCODE -ge 8) {
         throw "robocopy failed with exit code $LASTEXITCODE"
@@ -201,7 +201,7 @@ Copy-Item -Recurse -Force $SdkSource "$ElectronDir\node_modules\@anthropic-ai\"
 # 4a. Resolve the target arch's binary package (cross-fetch from npm if absent).
 # Target arch is hard-coded x64 — Windows arm64 is not currently shipped.
 $SdkBinPkg = "claude-agent-sdk-win32-x64"
-$SdkBinSource = "$RootDir\node_modules\@anthropic-ai\$SdkBinPkg"
+$SdkBinSource = "$RootDir\node_modules\@anthropic-ai$SdkBinPkg"
 if (-not (Test-Path $SdkBinSource)) {
     Write-Host "Cross-arch build: $SdkBinPkg not in node_modules — fetching from npm..."
     $SdkVersion = (node -p "require('$RootDir/package.json'.replace(/\\/g, '/')).dependencies['@anthropic-ai/claude-agent-sdk']").Trim('"')
@@ -265,7 +265,7 @@ Write-Host "Copying interceptor (for Pi subprocess)..."
 New-Item -ItemType Directory -Force -Path "$ElectronDir\packages\shared\src" | Out-Null
 Copy-Item $InterceptorSource "$ElectronDir\packages\shared\src\"
 foreach ($dep in @("interceptor-common.ts", "feature-flags.ts", "interceptor-request-utils.ts")) {
-    $depPath = "$RootDir\packages\shared\src\$dep"
+    $depPath = "$RootDir\packages\shared\src$dep"
     if (Test-Path $depPath) {
         Copy-Item $depPath "$ElectronDir\packages\shared\src\"
     }
@@ -357,6 +357,34 @@ try {
 } finally {
     Pop-Location
 }
+
+# OEM: uv, the Python runtime behind the document tools (pdf-tool, docx-tool,
+# pptx-tool, xlsx-tool, markitdown, img-tool). Mac/Linux builds get it through
+# scripts/build/common.ts downloadUv(); this Windows script never called it, so
+# pdf-tool and the other wrappers failed with "uv is not recognized".
+$UvVersion = "0.10.6"
+$UvZip = "uv-x86_64-pc-windows-msvc.zip"
+$UvUrl = "https://github.com/astral-sh/uv/releases/download/$UvVersion/$UvZip"
+$UvDest = "$ElectronDir\resources\bin\win32-x64\uv.exe"
+if (-not (Test-Path $UvDest)) {
+    Write-Host "  Downloading uv $UvVersion..."
+    $UvTemp = Join-Path $env:TEMP "uv-download-$(Get-Random)"
+    New-Item -ItemType Directory -Force -Path $UvTemp | Out-Null
+    try {
+        $ZipPath = Join-Path $UvTemp $UvZip
+        Invoke-WebRequest -Uri $UvUrl -OutFile $ZipPath -UseBasicParsing
+        $expected = (Invoke-WebRequest -Uri "$UvUrl.sha256" -UseBasicParsing).Content.Trim().Split()[0].ToUpper()
+        $actual = (Get-FileHash $ZipPath -Algorithm SHA256).Hash
+        if ($actual -ne $expected) { throw "uv checksum mismatch: $actual" }
+        Expand-Archive -Path $ZipPath -DestinationPath $UvTemp -Force
+        New-Item -ItemType Directory -Force -Path (Split-Path $UvDest) | Out-Null
+        Copy-Item (Join-Path $UvTemp "uv.exe") $UvDest -Force
+    } finally {
+        Remove-Item -Recurse -Force $UvTemp -ErrorAction SilentlyContinue
+    }
+}
+if (-not (Test-Path $UvDest)) { throw "uv.exe missing: $UvDest" }
+Write-Host "  uv: $UvDest" -ForegroundColor Green
 
 # OEM: the Pi agent server bundle (MoLink groups run on the Pi backend).
 # Mac/Linux builds get it through scripts/build/common.ts (buildSubprocessServers +
