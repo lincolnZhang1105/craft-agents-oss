@@ -79,6 +79,10 @@ export const MOLINK_MESSAGES: Record<string, Record<string, string>> = {
     'molink.account.signOut': '退出 MoLink',
     // Upstream key, overridden: the panel shows MoLink website announcements.
     'sidebar.whatsNew': '公告',
+    'molink.update.available': '发现新版本 {{version}}',
+    'molink.update.downloading': '正在下载 {{version}}… {{percent}}%',
+    'molink.update.ready': '新版本 {{version}} 已下载，重启即可更新',
+    'molink.update.restart': '立即更新',
   },
   en: {
     'molink.login.title': 'Sign in to MoLink',
@@ -107,5 +111,9 @@ export const MOLINK_MESSAGES: Record<string, Record<string, string>> = {
     'molink.groups.ratio': 'Ratio {{ratio}}',
     'molink.account.signOut': 'Sign out of MoLink',
     'sidebar.whatsNew': 'Announcements',
+    'molink.update.available': 'Version {{version}} is available',
+    'molink.update.downloading': 'Downloading {{version}}… {{percent}}%',
+    'molink.update.ready': 'Version {{version}} downloaded — restart to update',
+    'molink.update.restart': 'Update now',
   },
 }

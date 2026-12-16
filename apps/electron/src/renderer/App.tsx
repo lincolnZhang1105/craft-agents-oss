@@ -77,6 +77,7 @@ import { useLinkInterceptor, type FilePreviewState } from '@/hooks/useLinkInterc
 import { useTransportConnectionState } from '@/hooks/useTransportConnectionState'
 import { useStaleSessionRecovery } from '@/hooks/useStaleSessionRecovery'
 import { TransportConnectionBanner, shouldShowTransportConnectionBanner } from '@/components/app-shell/TransportConnectionBanner'
+import { UpdateBanner } from '@/components/app-shell/UpdateBanner' // OEM: persistent update bar
 import { FileLinkActionMenu } from '@/components/app-shell/FileLinkActionMenu'
 import {
   markBackgroundTaskSignal,
@@ -2141,6 +2142,18 @@ export default function App() {
               <TransportConnectionBanner
                 state={connectionState}
                 onRetry={handleReconnectTransport}
+              />
+            )}
+            {/* OEM: stays up for the whole session once an update exists, unlike the 10 s toast */}
+            {updateChecker.updateInfo?.available && updateChecker.updateInfo.latestVersion && (
+              <UpdateBanner
+                info={{
+                  currentVersion: updateChecker.updateInfo.currentVersion,
+                  latestVersion: updateChecker.updateInfo.latestVersion,
+                  downloadState: updateChecker.updateInfo.downloadState,
+                  downloadProgress: updateChecker.downloadProgress,
+                }}
+                onInstall={updateChecker.installUpdate}
               />
             )}
             <div className="flex-1 min-h-0">
