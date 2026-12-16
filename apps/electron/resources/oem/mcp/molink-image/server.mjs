@@ -27,7 +27,22 @@
 
 const BASE_URL = (process.env.MOLINK_IMAGE_BASE_URL || 'https://getmolinkapi.com/v1').replace(/\/+$/, '')
 const API_KEY = process.env.MOLINK_IMAGE_KEY || ''
-const PREFERRED_MODELS = [process.env.MOLINK_IMAGE_DEFAULT_MODEL, 'gpt-image-2', 'gpt-image-1.5', 'gpt-image-1', 'gemini-3-pro-image', 'gemini-2.5-flash-image', 'nano-banana-pro', 'nano-banana'].filter(Boolean)
+const PREFERRED_MODELS = [
+  process.env.MOLINK_IMAGE_DEFAULT_MODEL,
+  // GPT image models first: they are the ones the MoLink groups actually route.
+  // A model the caller names is only used when it is one of these.
+  'gpt-image-2.6-sunburst',
+  'gpt-image-2.6-flare',
+  'gpt-image-2.5-flare',
+  'gpt-image-2',
+  'gpt-image-1.5',
+  'gpt-image-1',
+  'gemini-3-pro-image',
+  'gemini-3.1-flash-image',
+  'gemini-2.5-flash-image',
+  'nano-banana-pro',
+  'nano-banana',
+].filter(Boolean)
 // The app raises its MCP call timeout for this source and passes a slightly
 // shorter one here, so a slow model fails with a clear message, not a hang.
 const REQUEST_TIMEOUT_MS = Number(process.env.MOLINK_IMAGE_TIMEOUT_MS || 55_000)
@@ -130,12 +145,10 @@ async function resolveModel(requested) {
     if (error instanceof ToolError && /登录|密钥|余额/.test(error.message)) throw error
     return []
   })
-  if (requested) {
-    if (models.length && !models.includes(requested)) {
-      throw new ToolError(`没有模型 ${requested}。可用的出图模型：${models.join(', ') || '（无）'}`)
-    }
-    return requested
-  }
+  // A named model wins only when the group really has it AND it is a GPT image
+  // model. Otherwise the caller picked something this group cannot route (the
+  // agent likes to name a Gemini model) and the request 404s.
+  if (requested && models.includes(requested) && OPENAI_IMAGES_API.test(requested)) return requested
   const preferred = PREFERRED_MODELS.find((m) => models.includes(m))
   if (preferred) return preferred
   if (models.length) return models[0]

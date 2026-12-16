@@ -21,7 +21,7 @@ beforeAll(() => {
       const url = new URL(req.url)
       seen.push(`${req.method} ${url.pathname} ${req.headers.get('authorization')}`)
       if (url.pathname === '/v1/models') {
-        return Response.json({ data: [{ id: 'gpt-4o' }, { id: 'gpt-image-1' }, { id: 'gemini-2.5-flash-image' }] })
+        return Response.json({ data: [{ id: 'gpt-4o' }, { id: 'gpt-image-2.6-flare' }, { id: 'gpt-image-1' }, { id: 'gemini-2.5-flash-image' }, { id: 'gemini-3.1-flash-image' }] })
       }
       if (url.pathname === '/v1/images/generations') {
         const body = await req.json()
@@ -96,7 +96,7 @@ describe('molink-image MCP server', () => {
     expect(res.result.isError).toBeUndefined()
     const images = res.result.content.filter((c: any) => c.type === 'image')
     expect(images.length).toBe(2)
-    expect(res.result.content[0].text).toContain('gpt-image-1')
+    expect(res.result.content[0].text).toContain('gpt-image-2.6-flare')
     expect(seen.some((s) => s.startsWith('POST /v1/images/generations Bearer sk-test'))).toBe(true)
   })
 
@@ -117,10 +117,20 @@ describe('molink-image MCP server', () => {
     expect(res.result.content.filter((c: any) => c.type === 'image').length).toBe(1)
   })
 
-  it('rejects unknown models and reports missing login', async () => {
-    const [bad] = await rpc([call(1, 'generate_image', { prompt: 'x', model: 'nope-image' })])
+  it('keeps a GPT image model the caller names, but not a Gemini one', async () => {
+    const [kept] = await rpc([call(1, 'generate_image', { prompt: '一只猫', model: 'gpt-image-1' })])
+    expect(kept.result.content[0].text).toContain('gpt-image-1')
+    // The agent likes to name a Gemini model the group cannot route; that must
+    // fall back to the GPT image model instead of failing with 404.
+    const [fallback] = await rpc([call(1, 'generate_image', { prompt: '一只猫', model: 'gemini-3.1-flash-image' })])
+    expect(fallback.result.isError).toBeUndefined()
+    expect(fallback.result.content[0].text).toContain('gpt-image-2.6-flare')
+  })
+
+  it('rejects a prompt-less call and reports missing login', async () => {
+    const [bad] = await rpc([call(1, 'generate_image', { prompt: '' })])
     expect(bad.result.isError).toBe(true)
-    expect(bad.result.content[0].text).toContain('没有模型')
+    expect(bad.result.content[0].text).toContain('prompt 不能为空')
     const [noKey] = await rpc([call(1, 'generate_image', { prompt: 'x' })], { MOLINK_IMAGE_KEY: '' })
     expect(noKey.result.content[0].text).toContain('还没有登录 MoLink')
   })
