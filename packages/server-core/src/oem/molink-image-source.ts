@@ -96,6 +96,26 @@ function sessionConnectionSlug(sessionPath?: string): string | null {
   return getLlmConnections().find((c) => isMolinkConnectionSlug(c.slug))?.slug ?? null
 }
 
+/**
+ * The key image calls should use. The session's own group is tried first, then
+ * every other connected MoLink group: a chat group often has no image channel,
+ * and the user should not have to switch groups to draw inside a conversation.
+ * Groups are ordered with the session's own group last, so a group that can
+ * draw wins over the one the chat happens to be on.
+ */
+export async function resolveImageKey(sessionPath?: string): Promise<{ key: string; baseUrl: string } | null> {
+  const own = sessionConnectionSlug(sessionPath)
+  const slugs = getLlmConnections().map((c) => c.slug).filter(isMolinkConnectionSlug)
+  const ordered = [...slugs.filter((s) => s !== own), ...(own ? [own] : [])]
+  const credentials = getCredentialManager()
+  for (const slug of ordered) {
+    const key = await credentials.getLlmApiKey(slug).catch(() => null)
+    if (!key) continue
+    return { key, baseUrl: getLlmConnection(slug)?.baseUrl || MOLINK_API_BASE_URL }
+  }
+  return null
+}
+
 interface StdioLike {
   type?: string
   env?: Record<string, string>
@@ -104,10 +124,11 @@ interface StdioLike {
 export async function applyMolinkImageEnv(mcpServers: Record<string, unknown>, sessionPath?: string): Promise<void> {
   const server = mcpServers[MOLINK_IMAGE_SOURCE_SLUG] as StdioLike | undefined
   if (!server || server.type !== 'stdio') return
-  const slug = sessionConnectionSlug(sessionPath)
-  const key = slug ? await getCredentialManager().getLlmApiKey(slug).catch(() => null) : null
-  const baseUrl = (slug && getLlmConnection(slug)?.baseUrl) || MOLINK_API_BASE_URL
-  server.env = { ...(server.env ?? {}), ...buildImageEnv({ baseUrl, key, sessionDir: sessionPath }) }
+  const resolved = await resolveImageKey(sessionPath)
+  server.env = {
+    ...(server.env ?? {}),
+    ...buildImageEnv({ baseUrl: resolved?.baseUrl || MOLINK_API_BASE_URL, key: resolved?.key ?? null, sessionDir: sessionPath }),
+  }
 }
 
 /** For tests. */

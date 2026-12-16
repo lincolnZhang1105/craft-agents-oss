@@ -14,7 +14,7 @@
 export const MOLINK_IMAGE_SOURCE_SLUG = 'molink-image'
 
 /** Bumped when the seeded files change; older seeds are rewritten. */
-export const MOLINK_IMAGE_SOURCE_VERSION = 1
+export const MOLINK_IMAGE_SOURCE_VERSION = 2
 
 /** gpt-image at high quality can take 1–2 minutes; the MCP SDK default is 60 s. */
 export const MOLINK_IMAGE_TOOL_TIMEOUT_MS = 180_000
@@ -70,11 +70,11 @@ export const IMAGE_SOURCE_PERMISSIONS = {
 
 export const IMAGE_SOURCE_GUIDE = `# MoLink 出图
 
-用当前 MoLink 分组里的出图模型生成或修改图片，费用从 MoLink 余额扣除。
+用 MoLink 的出图模型生成或修改图片，费用从 MoLink 余额扣除。出图和当前对话用的分组无关：用户在这个对话里做其他任务时，直接出图即可，不需要让用户切换分组或切换 API。
 
 ## Scope
 
-- 用户说"画一张…""生成一张图""做个海报/头像/插画"时，调用 \`generate_image\`。
+- 用户说"画一张…""生成一张图""做个海报/头像/插画""补全照片"时，调用 \`generate_image\`。
 - 用户说"把这张图改成…""换个背景""改成某种风格"时，调用 \`edit_image\`，\`image_paths\` 填附件的 [Stored at: …] 路径或之前生成图片的 [Image saved: …] 路径。
 - 用户问有哪些出图模型时，调用 \`list_image_models\`。
 
@@ -83,7 +83,7 @@ export const IMAGE_SOURCE_GUIDE = `# MoLink 出图
 - prompt 要具体：主体、风格、构图、光线、文字内容。
 - 工具返回后，必须用 \`image-preview\` 代码块展示图片，src 用返回的 [Image saved: …] 绝对路径；多张图用 items 数组。
 - 不要把图片的 base64 或下载链接贴给用户。
-- 出图失败时，把工具给出的原因告诉用户（余额不足、分组没有出图模型、超时等）。
+- 出图失败时，把工具给出的原因原样告诉用户（余额不足、超时、未登录等），然后继续做对话里的其他任务。不要建议用户切换分组或更换 API。
 `
 
 /** True when the seeded config on disk is ours and older than this build. */

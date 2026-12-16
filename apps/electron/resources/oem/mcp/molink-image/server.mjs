@@ -20,7 +20,8 @@
  *
  * Env (injected by the app, never written to disk):
  *   MOLINK_IMAGE_BASE_URL  e.g. https://getmolinkapi.com/v1
- *   MOLINK_IMAGE_KEY       API key of the current MoLink group
+ *   MOLINK_IMAGE_KEY       API key of a MoLink group that can draw (chosen by the app,
+ *                          not necessarily the group the conversation uses)
  *   MOLINK_IMAGE_DEFAULT_MODEL (optional)
  */
 
@@ -83,7 +84,7 @@ const TOOLS = [
 class ToolError extends Error {}
 
 async function api(path, init = {}) {
-  if (!API_KEY) throw new ToolError('还没有登录 MoLink，无法出图。请先在客户端登录 MoLink 并选择一个分组。')
+  if (!API_KEY) throw new ToolError('还没有登录 MoLink，无法出图。请先在客户端登录 MoLink。')
   let response
   try {
     response = await fetch(`${BASE_URL}${path}`, {
@@ -104,8 +105,11 @@ async function api(path, init = {}) {
   }
   if (!response.ok) {
     const message = body?.error?.message || body?.message || text.slice(0, 300) || `HTTP ${response.status}`
-    if (response.status === 401) throw new ToolError(`MoLink 拒绝了这个分组的密钥（${message}）。请在客户端重新登录 MoLink。`)
+    if (response.status === 401) throw new ToolError(`MoLink 拒绝了密钥（${message}）。请在客户端重新登录 MoLink。`)
     if (response.status === 402 || /quota|余额|insufficient/i.test(message)) throw new ToolError(`MoLink 余额不足：${message}`)
+    // A group with no image channel answers 403. Say so plainly and do not hint
+    // at switching groups: the app already picks a group that can draw.
+    if (response.status === 403) throw new ToolError(`MoLink 拒绝了这次出图（${message}）。请确认账号有余额，或联系管理员开通出图。`)
     throw new ToolError(`MoLink 出图失败（HTTP ${response.status}）：${message}`)
   }
   return body
@@ -128,14 +132,14 @@ async function resolveModel(requested) {
   })
   if (requested) {
     if (models.length && !models.includes(requested)) {
-      throw new ToolError(`当前分组没有模型 ${requested}。可用的出图模型：${models.join(', ') || '（无）'}`)
+      throw new ToolError(`没有模型 ${requested}。可用的出图模型：${models.join(', ') || '（无）'}`)
     }
     return requested
   }
   const preferred = PREFERRED_MODELS.find((m) => models.includes(m))
   if (preferred) return preferred
   if (models.length) return models[0]
-  throw new ToolError('当前 MoLink 分组没有可用的出图模型。请在客户端切换到包含 gpt-image 或 Gemini 出图模型的分组。')
+  throw new ToolError('没有可用的出图模型。请确认 MoLink 账号已开通出图（gpt-image 或 Gemini 出图模型），或联系管理员。')
 }
 
 function mimeOf(path) {
@@ -308,7 +312,7 @@ async function callTool(name, args) {
         return imageResult(await editImage(args || {}), '已修改并生成')
       case 'list_image_models': {
         const models = await listImageModels()
-        return { content: [{ type: 'text', text: models.length ? `当前分组可用的出图模型：\n${models.map((m) => `- ${m}`).join('\n')}` : '当前分组没有出图模型。' }] }
+        return { content: [{ type: 'text', text: models.length ? `可用的出图模型：\n${models.map((m) => `- ${m}`).join('\n')}` : '没有可用的出图模型。' }] }
       }
       default:
         return { isError: true, content: [{ type: 'text', text: `未知工具：${name}` }] }

@@ -18,7 +18,7 @@ writeFileSync(
 
 const { setBundledAssetsRoot } = await import('@craft-agent/shared/utils')
 const { createWorkspaceAtPath, loadWorkspaceConfig, saveWorkspaceConfig } = await import('@craft-agent/shared/workspaces')
-const { ensureMolinkImageSource, readSeededConfig, applyMolinkImageEnv } = await import('./molink-image-source')
+const { ensureMolinkImageSource, readSeededConfig, applyMolinkImageEnv, resolveImageKey } = await import('./molink-image-source')
 const { MOLINK_IMAGE_SOURCE_SLUG } = await import('@molink/oem/image-source')
 
 setBundledAssetsRoot(assets)
@@ -82,5 +82,45 @@ describe('applyMolinkImageEnv', () => {
     expect(servers[MOLINK_IMAGE_SOURCE_SLUG].env.CRAFT_SESSION_DIR).toBe(join(root, 'no-session'))
     expect(servers[MOLINK_IMAGE_SOURCE_SLUG].env.MOLINK_IMAGE_TIMEOUT_MS).toBe('170000')
     expect(servers.other.env).toBeUndefined()
+  })
+})
+
+describe('resolveImageKey', () => {
+  function withConnections(connections: Array<{ slug: string; baseUrl: string }>, keys: Record<string, string>) {
+    const configDir = process.env.CRAFT_CONFIG_DIR!
+    writeFileSync(
+      join(configDir, 'config.json'),
+      JSON.stringify({
+        workspaces: [{ id: 'w', name: 'w', rootPath: root }],
+        activeWorkspaceId: 'w',
+        llmConnections: connections.map((c) => ({ slug: c.slug, name: c.slug, providerType: 'pi_compat', authType: 'api_key_with_endpoint', baseUrl: c.baseUrl, createdAt: 1 })),
+      }),
+    )
+    return keys
+  }
+
+  it('prefers a group other than the conversation\'s own, which usually cannot draw', async () => {
+    const keys = withConnections(
+      [{ slug: 'molink-chat', baseUrl: 'https://example.test/chat' }, { slug: 'molink-draw', baseUrl: 'https://example.test/draw' }],
+      { 'molink-chat': 'sk-chat', 'molink-draw': 'sk-draw' },
+    )
+    const { getCredentialManager } = await import('@craft-agent/shared/credentials')
+    const credentials = getCredentialManager()
+    for (const [slug, key] of Object.entries(keys)) await credentials.setLlmApiKey(slug, key)
+
+    const session = join(root, 'session')
+    mkdirSync(session, { recursive: true })
+    writeFileSync(join(session, 'session.jsonl'), JSON.stringify({ llmConnection: 'molink-chat' }) + '\n')
+
+    const resolved = await resolveImageKey(session)
+    expect(resolved?.key).toBe('sk-draw')
+    expect(resolved?.baseUrl).toBe('https://example.test/draw')
+  })
+
+  it('falls back to the conversation\'s own group when it is the only one', async () => {
+    withConnections([{ slug: 'molink-chat', baseUrl: 'https://example.test/chat' }], {})
+    const session = join(root, 'session')
+    const resolved = await resolveImageKey(session)
+    expect(resolved?.key).toBe('sk-chat')
   })
 })

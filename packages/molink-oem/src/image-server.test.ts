@@ -120,7 +120,7 @@ describe('molink-image MCP server', () => {
   it('rejects unknown models and reports missing login', async () => {
     const [bad] = await rpc([call(1, 'generate_image', { prompt: 'x', model: 'nope-image' })])
     expect(bad.result.isError).toBe(true)
-    expect(bad.result.content[0].text).toContain('当前分组没有模型')
+    expect(bad.result.content[0].text).toContain('没有模型')
     const [noKey] = await rpc([call(1, 'generate_image', { prompt: 'x' })], { MOLINK_IMAGE_KEY: '' })
     expect(noKey.result.content[0].text).toContain('还没有登录 MoLink')
   })
