@@ -9,6 +9,7 @@ import { ResponsesApiSearchProvider } from './providers/openai.ts';
 import { ChatGPTBackendSearchProvider } from './providers/chatgpt.ts';
 import { GoogleSearchProvider } from './providers/google.ts';
 import { DDGSearchProvider } from './providers/ddg.ts';
+import { BingSearchProvider } from './providers/bing.ts';
 import type { WebSearchProvider } from './types.ts';
 
 /** Build a minimal JWT with a chatgpt_account_id claim. */
@@ -170,6 +171,19 @@ describe('resolveSearchProvider', () => {
 
     expect(provider).toBeInstanceOf(DDGSearchProvider);
   });
+
+  // --- MoLink relay: DuckDuckGo is unreachable from inside China ---
+
+  it.each([
+    'https://getmolinkapi.com/v1',
+    'https://getmolinkapi.com',
+    'https://www.getmolinkapi.com/v1',
+  ])('searches with Bing for a MoLink connection at %s', (baseUrl) => {
+    const provider = resolveSearchProvider({ piAuth: apiKeyAuth('openai'), baseUrl });
+
+    expect(provider).toBeInstanceOf(BingSearchProvider);
+    expect(provider.name).toBe('Bing');
+  });
 });
 
 // --- Credential routing: a key only goes to the origin configured for it ---
@@ -228,15 +242,27 @@ async function credentialRequestsOf(provider: WebSearchProvider): Promise<Creden
     return fakeSearchResponse(url);
   }) as typeof fetch;
   const ddgSearch = spyOn(DDGSearchProvider.prototype, 'search').mockResolvedValue([]);
+  const bingSearch = spyOn(BingSearchProvider.prototype, 'search').mockResolvedValue([]);
   try {
     await provider.search('craft agents', 3);
   } finally {
     ddgSearch.mockRestore();
+    bingSearch.mockRestore();
   }
   return requests;
 }
 
 describe('resolveSearchProvider credential routing', () => {
+  it('searches with Bing, never OpenAI, for a MoLink connection', async () => {
+    const provider = resolveSearchProvider({
+      piAuth: apiKeyAuth('openai'),
+      baseUrl: 'https://getmolinkapi.com/v1',
+    });
+
+    expect(provider).toBeInstanceOf(BingSearchProvider);
+    expect(await credentialRequestsOf(provider)).toEqual([]);
+  });
+
   it('searches with DuckDuckGo, never OpenAI, for an OpenAI-compatible custom endpoint', async () => {
     const provider = resolveSearchProvider({ piAuth: apiKeyAuth('openai'), baseUrl: CUSTOM_BASE_URL });
 

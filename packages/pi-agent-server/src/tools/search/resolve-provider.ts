@@ -10,7 +10,9 @@
  * 'anthropic') for the Pi SDK's request format, so the id alone never picks a host:
  * when the connection has a base URL, provider-native search runs only if its origin
  * is one of that provider's official API origins (exact `URL.origin` match).
- * Anything else searches with DuckDuckGo, which gets no credential.
+ * Anything else searches without the credential. MoLink connections (base URL on
+ * getmolinkapi.com) search with Bing, because DuckDuckGo is unreachable from inside
+ * mainland China where those users are; every other connection falls back to DuckDuckGo.
  *
  * To add a new Responses API-compatible provider:
  *   1. Add its official origins to OFFICIAL_SEARCH_ORIGINS
@@ -22,6 +24,7 @@ import type { WebSearchProvider } from './types.ts';
 import { ResponsesApiSearchProvider } from './providers/openai.ts';
 import { ChatGPTBackendSearchProvider, extractChatGptAccountId } from './providers/chatgpt.ts';
 import { GoogleSearchProvider } from './providers/google.ts';
+import { BingSearchProvider } from './providers/bing.ts';
 import { DDGSearchProvider } from './providers/ddg.ts';
 import { stripPiPrefix } from '../../custom-endpoint-models.ts';
 
@@ -93,6 +96,20 @@ function nativeSearchOrigin(
   return official.includes(url.origin) ? url.origin : null;
 }
 
+/** MoLink's own relay. Its users are in mainland China, where DuckDuckGo does not answer. */
+const MOLINK_SEARCH_HOST = 'getmolinkapi.com';
+
+function isMolinkBaseUrl(baseUrl: string | undefined): boolean {
+  const configured = baseUrl?.trim();
+  if (!configured) return false;
+  try {
+    const host = new URL(configured).hostname;
+    return host === MOLINK_SEARCH_HOST || host.endsWith(`.${MOLINK_SEARCH_HOST}`);
+  } catch {
+    return false;
+  }
+}
+
 export interface ResolveSearchProviderOptions {
   piAuth?: SearchProviderAuthConfig;
   /**
@@ -122,7 +139,7 @@ export function resolveSearchProvider({ piAuth, activeModel, baseUrl }: ResolveS
         apiKey,
       });
     }
-    // A custom endpoint (or anything not on an official origin) → fall through to DDG
+    // A custom endpoint (or anything not on an official origin) → fall through
   }
 
   // ChatGPT Plus (OpenAI OAuth bearer token) → ChatGPT backend endpoint
@@ -155,7 +172,13 @@ export function resolveSearchProvider({ piAuth, activeModel, baseUrl }: ResolveS
   }
 
   // Vercel AI Gateway is currently not wired to provider-native search routing.
-  // It intentionally falls back to DDG until we add an explicit Responses API mapping.
+  // It intentionally falls back to the keyless search below until we add an explicit
+  // Responses API mapping.
+
+  // MoLink relay: DuckDuckGo times out from inside China, Bing's HTML results do not.
+  if (isMolinkBaseUrl(baseUrl)) {
+    return new BingSearchProvider();
+  }
 
   // Universal fallback — no API key required
   return new DDGSearchProvider();
