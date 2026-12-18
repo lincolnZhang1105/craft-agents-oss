@@ -8,4 +8,6 @@ This file accumulates release notes for the next unreleased version. PRs that ad
 
 ## Bug Fixes
 
+- **Windows startup recovery** — Desktop and Start Menu shortcuts now restore missing or damaged Electron data files before opening Workbench. If a file is locked or the installation is incomplete, you can retry or download the installer without uninstalling first.
+
 ## Breaking Changes

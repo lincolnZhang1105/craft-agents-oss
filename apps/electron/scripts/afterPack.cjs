@@ -29,6 +29,14 @@ module.exports = async function afterPack(context) {
       fs.rmSync(dup, { recursive: true, force: true });
       console.log(`afterPack: removed duplicate ${dup}`);
     }
+
+    // MoLink OEM: embed this build's startup assets before signing. Remove together
+    // with the launcher targets in resources/installer.nsh to restore direct launch.
+    const { shortVersion, buildVersion } = context.packager.appInfo;
+    require('../../../oem/windows-startup/build.cjs').buildLauncher(
+      context.appOutDir, shortVersion || buildVersion,
+      path.join(context.packager.projectDir, 'resources', 'icon.ico'),
+    );
   }
   // Only process macOS builds
   if (context.electronPlatformName !== 'darwin') {

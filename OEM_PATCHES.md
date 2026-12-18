@@ -13,6 +13,7 @@ upstream code so an upgrade is a merge plus a checklist, not archaeology.
   - `apps/electron/src/renderer/oem/`: login step, balance chip, group menu, logo.
   - `apps/electron/resources/oem/`: logo, `mcp/molink-image/server.mjs` (image MCP server).
   - `oem/scripts/rebrand.ts`: the scripted rebrand pass.
+  - `oem/windows-startup/`: standalone Windows launcher and recovery tests. See [build and test instructions](oem/windows-startup/README.md).
 - Every hand edit in an upstream file carries an `// OEM:` (or `# OEM:`) comment.
   `grep -rn "OEM" --include=*.ts --include=*.tsx --include=*.yml --include=*.ps1 --include=*.sh apps packages`
   lists them; the table below must match that list.
@@ -48,12 +49,13 @@ URLs (attribution stays).
 | `packages/shared/src/interceptor-common.ts` | `.molink-agent` literal (no shared import there) |
 | `packages/session-tools-core/src/handlers/config-validate.ts` | `.molink-agent` literal |
 | `apps/electron/electron-builder.yml` | appId `com.getmolinkapi.workbench`, productName, copyright with attribution, generic publish URL `https://getmolinkapi.com/downloads/workbench`, artifact names, DMG title, NSIS zh_CN + shortcut names, PortableGit extraResource, signing/notarize notes |
-| `apps/electron/package.json` | package name, description, author, homepage |
+| `apps/electron/package.json` | package name, description, author, homepage and release version (kept in sync with `bun.lock`) |
+| `apps/electron/scripts/afterPack.cjs` + `apps/electron/resources/installer.nsh` | MoLink OEM Windows builds embed matching recovery data into `MoLinkLauncher.exe` before signing. NSIS migrates both shortcuts, the finish page and update relaunch to this launcher. To remove it, restore direct Electron targets and remove the build call together. |
 | `apps/electron/src/main/index.ts` | `app.setName('MoLink Workbench')`, Windows AppUserModelId; bundled Bun lookup also at `resources/vendor/bun` (Windows extraResource; upstream never found it); bundled Git Bash fallback |
 | `apps/electron/electron-builder.yml` (win `files`) + `apps/electron/scripts/afterPack.cjs` | installer slimming: `!vendor/**/*` stops a second PortableGit/Bun copy in `resources/app/vendor`; afterPack (win32) deletes the leftover `resources/app/vendor` when `resources/vendor/bun/bun.exe` exists. 0.16.5: 508 MB → 370 MB |
 | `apps/electron/scripts/build-win.ps1` | also builds and copies the Pi agent server bundle into `resources/pi-agent-server` (MoLink groups run on the Pi backend; without it every send threw "piServerPath not configured" — the Windows script builds main via esbuild and skipped `buildSubprocessServers`/`copyPiAgentServer` from `scripts/build/common.ts`). 0.16.3–0.16.6 affected |
 | `apps/electron/scripts/build-win.ps1` | also downloads uv 0.10.6 (checksum verified, same version as `scripts/build/common.ts`) into `resources/bin/win32-x64/uv.exe`. The document-tool wrappers (`pdf-tool`, `docx-tool`, `pptx-tool`, `xlsx-tool`, `markitdown`, `img-tool`) run `"%CRAFT_UV%" run --python 3.12 …` and fall back to bare `uv` on PATH, which a Windows user does not have, so reading a PDF failed. 0.16.3–0.16.7 affected. First use downloads the Python deps (~20 MB) into the user's own cache and needs network |
-| `apps/electron/src/main/auto-update.ts` | `autoUpdater.setFeedURL(UPDATE_FEED_URL)` at runtime, so no feed file can point back at Craft |
+| `apps/electron/src/main/auto-update.ts` | `autoUpdater.setFeedURL(UPDATE_FEED_URL)` at runtime, so no feed file can point back at Craft. About reports the installed app version used by the updater, independent of the shared package version. |
 | `apps/electron/resources/icon.{ico,icns,png}`, `source.png`, `src/renderer/oem/molink-logo.png` | MoLink icon from the site's 768 px logo (`getmolinkapi.com/assets/molink-logo.png`): rounded tile cropped out, upscaled to 1024 px; Windows/PNG full-bleed, icns on Apple's 824/1024 grid. `resources/Assets.car` (Craft's macOS 26 Liquid Glass icon) deleted, so `afterPack.cjs` skips it and macOS uses `icon.icns`; to get Liquid Glass back, build a MoLink `icon.icon` and compile it with `actool` on a Mac |
 
 ### Login vs the 30 s RPC timeout
