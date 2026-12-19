@@ -114,6 +114,12 @@ Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
 | `packages/shared/src/mcp/mcp-pool.ts` | 180 s call timeout for `molink-image` (SDK default 60 s); reconnect a stdio server when its env changed (group switch) |
 | `packages/shared/src/agent/pi-agent.ts` | inline image attachments also get `[Stored at: …]`, so `edit_image` can find the file |
 
+### Windows Bash in Pi sessions
+
+| File | Change |
+|---|---|
+| `packages/pi-agent-server/src/index.ts` | Registers `src/oem/bash.ts` inside the existing tool hooks. Pi needs an explicit `shellPath` for the Git Bash selected by Electron. Test with `bun test ./packages/pi-agent-server/src/oem`. |
+
 ### Windows / macOS packaging
 | File | Change |
 |---|---|

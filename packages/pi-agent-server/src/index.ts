@@ -20,6 +20,10 @@ import { join } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 
+// MoLink OEM: pass Workbench's Windows Bash selection to Pi. To detach,
+// restore the SDK import and createBashToolDefinition(cwd) in builtinDefs.
+import { createWorkbenchBashTool } from './oem/bash.ts';
+
 // Pi SDK
 import {
   createAgentSession,
@@ -27,7 +31,6 @@ import {
   ModelRegistry as PiModelRegistry,
   ModelRuntime as PiModelRuntime,
   createReadToolDefinition,
-  createBashToolDefinition,
   createEditToolDefinition,
   createWriteToolDefinition,
   createGrepToolDefinition,
@@ -659,7 +662,7 @@ async function ensureSession(): Promise<AgentSession> {
   //     objects match nothing → zero tools active.
   const builtinDefs = [
     createReadToolDefinition(cwd),
-    createBashToolDefinition(cwd),
+    createWorkbenchBashTool(cwd),
     createEditToolDefinition(cwd),
     createWriteToolDefinition(cwd),
     createGrepToolDefinition(cwd),
