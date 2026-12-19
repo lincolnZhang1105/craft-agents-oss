@@ -5,6 +5,15 @@ Electron still handles single-instance behavior and updates. Existing shortcuts 
 directly to Electron must be migrated by the installer. Direct launches of the main binary
 do not go through the launcher.
 
+The assisted installer keeps manual setup interactive. On explicit restart,
+electron-updater passes `--updated /S --force-run` on Windows. The NSIS
+`customInit` hook also handles earlier clients sending only `--updated --force-run`.
+It uses the original directory selected by electron-builder after `initMultiUser`.
+A single matching user or machine installation with the app executable can
+continue silently. Missing, moved and conflicting registrations retain the wizard.
+An ordinary automatic update on quit has no `--force-run` and stays closed.
+Recheck these flags and NSIS variables when updating electron-builder.
+
 The Windows afterPack hook invokes buildLauncher from build.cjs. The build machine needs
 the .NET Framework 4.x C# compiler supplied by Windows. No separate runtime installation is
 needed on supported Windows 10/11 systems. The launcher embeds SHA-256 values and compressed
@@ -29,8 +38,9 @@ The packaged smoke test copies the actual runtime and package metadata into a te
 directory, with a minimal JavaScript entry point that checks ICU and the app version.
 It never loads the real Workbench main process or writes into the build.
 
-The shortcut fixture needs electron-builder's cached NSIS compiler and resources, or
+The installer fixture needs electron-builder's cached NSIS compiler and resources, or
 ELECTRON_BUILDER_NSIS_DIR and ELECTRON_BUILDER_NSIS_RESOURCES_DIR. It uses isolated links
-and never installs the product. Before release also test a real upgrade and a fresh install
+and simulated installation folders, records the wizard mode and never installs the
+product. Before release also test a real upgrade and a fresh install
 in a disposable Windows profile. A broken installation predating the launcher needs one
 manual install over the same directory. Do not uninstall first.

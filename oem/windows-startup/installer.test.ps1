@@ -1,4 +1,4 @@
-# Exercise only customInstall, without a real installation, registry, desktop or Start Menu.
+# Exercise customInit and customInstall without touching the real installation or registry.
 $ErrorActionPreference = 'Stop'
 $cache = Join-Path $env:LOCALAPPDATA 'electron-builder\Cache\nsis'
 $nsis = $env:ELECTRON_BUILDER_NSIS_DIR
@@ -9,7 +9,6 @@ $root = (Resolve-Path "$PSScriptRoot\..\..").Path
 $fixture = @'
 Unicode true
 RequestExecutionLevel user
-SilentInstall silent
 OutFile "fixture.exe"
 !include LogicLib.nsh
 !addplugindir /x86-unicode "${TEST_PLUGINS}"
@@ -17,6 +16,7 @@ OutFile "fixture.exe"
 !include "${TEST_INCLUDE}"
 !define APP_DESCRIPTION "MoLink Workbench"
 !define APP_ID "com.getmolinkapi.workbench"
+!define APP_EXECUTABLE_FILENAME "MoLink Workbench.exe"
 !macro createMenuDirectory
 !macroend
 !macro _isNoDesktopShortcut _a _b _t _f
@@ -24,12 +24,60 @@ OutFile "fixture.exe"
   StrCmp "$R9" "true" `${_t}` `${_f}`
 !macroend
 !define isNoDesktopShortcut `"" isNoDesktopShortcut ""`
+!macro _isUpdated _a _b _t _f
+  ${StdUtils.TestParameter} $R9 "updated"
+  StrCmp "$R9" "true" `${_t}` `${_f}`
+!macroend
+!define isUpdated `"" isUpdated ""`
+!macro _isForceRun _a _b _t _f
+  ${StdUtils.TestParameter} $R9 "force-run"
+  StrCmp "$R9" "true" `${_t}` `${_f}`
+!macroend
+!define isForceRun `"" isForceRun ""`
+Var perMachineInstallationFolder
+Var perUserInstallationFolder
+Var installMode
 Var appExe
 Var newDesktopLink
 Var newStartMenuLink
 Var launchLink
-Section
+Function .onInit
+  ; Simulate the values electron-builder resolves in initMultiUser before customInit.
   StrCpy $INSTDIR "$EXEDIR\Custom Folder"
+  StrCpy $installMode "CurrentUser"
+  StrCpy $perUserInstallationFolder "$INSTDIR"
+  ${StdUtils.TestParameter} $0 "machine"
+  ${If} $0 == "true"
+    StrCpy $installMode "all"
+    StrCpy $perMachineInstallationFolder "$INSTDIR"
+    StrCpy $perUserInstallationFolder ""
+  ${EndIf}
+  ${StdUtils.TestParameter} $0 "ambiguous"
+  ${If} $0 == "true"
+    StrCpy $perMachineInstallationFolder "$EXEDIR\Another installation"
+  ${EndIf}
+  ${StdUtils.TestParameter} $0 "moved"
+  ${If} $0 == "true"
+    StrCpy $perUserInstallationFolder "$EXEDIR\Old location"
+  ${EndIf}
+  !ifmacrodef customInit
+    !insertmacro customInit
+  !endif
+  ; Record whether the real wizard would show. Always run this fixture headlessly.
+  FileOpen $0 "$EXEDIR\mode.txt" w
+  ${If} ${Silent}
+    FileWrite $0 "silent"
+  ${Else}
+    FileWrite $0 "wizard"
+  ${EndIf}
+  FileClose $0
+  SetSilent silent
+FunctionEnd
+Section
+  ${If} $INSTDIR != "$EXEDIR\Custom Folder"
+    SetErrorLevel 43
+    Quit
+  ${EndIf}
   SetOutPath $INSTDIR
   StrCpy $appExe "$INSTDIR\MoLink Workbench.exe"
   StrCpy $newDesktopLink "$EXEDIR\desktop.lnk"
@@ -57,6 +105,26 @@ try {
     $wsh = New-Object -ComObject WScript.Shell
     $shell = New-Object -ComObject Shell.Application
     $null = New-Item -ItemType File -Path $main,$launcher
+    function Test-MoLinkInstallMode([string]$scenario, [string]$flags, [string]$expected) {
+        $params = @{ FilePath = "$dir\fixture.exe"; WindowStyle = 'Hidden'; Wait = $true; PassThru = $true }
+        if ($flags) { $params.ArgumentList = $flags }
+        $run = Start-Process @params
+        if ($run.ExitCode) { throw "$scenario failed, exit $($run.ExitCode) (43 = changed install path)" }
+        $actual = [IO.File]::ReadAllText("$dir\mode.txt")
+        if ($expected -ne $actual) { throw "$scenario expected $expected, got $actual" }
+        Write-Output "OK $scenario ($actual)"
+    }
+    Test-MoLinkInstallMode 'manual' '' 'wizard'
+    Test-MoLinkInstallMode 'restart from 0.16.18' '--updated --force-run' 'silent'
+    Test-MoLinkInstallMode 'restart from new client' '--updated /S --force-run' 'silent'
+    Test-MoLinkInstallMode 'machine update' '--updated --force-run --machine' 'silent'
+    Test-MoLinkInstallMode 'quit without restart' '--updated /S' 'silent'
+    Test-MoLinkInstallMode 'force run only' '--force-run' 'wizard'
+    Test-MoLinkInstallMode 'two installs' '--updated /S --force-run --ambiguous' 'wizard'
+    Test-MoLinkInstallMode 'stale path' '--updated /S --force-run --moved' 'wizard'
+    [IO.File]::Delete($main)
+    Test-MoLinkInstallMode 'missing app' '--updated --force-run' 'wizard'
+    $null = New-Item -ItemType File -Path $main
     foreach ($scenario in 'fresh', 'upgrade', 'no-desktop') {
         $params = @{ FilePath = "$dir\fixture.exe"; WindowStyle = 'Hidden'; Wait = $true; PassThru = $true }
         if ($scenario -eq 'upgrade') {
@@ -92,7 +160,7 @@ try {
     if ($run.ExitCode -ne 1) { throw "Unexpected missing-launcher result $($run.ExitCode)" }
     Write-Output "OK missing-launcher"
 } finally {
-    foreach ($path in ($links + @("$dir\fixture.nsi", "$dir\fixture.exe", $main, $launcher))) {
+    foreach ($path in ($links + @("$dir\fixture.nsi", "$dir\fixture.exe", "$dir\mode.txt", $main, $launcher))) {
         [IO.File]::Delete($path)
     }
     [IO.Directory]::Delete($app)

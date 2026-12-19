@@ -10,6 +10,7 @@ for the upstream integration points.
   the revision or search could not be read. See OEM_PATCHES.md for migration.
 - [windows-startup](./windows-startup/README.md) builds the Windows launcher during afterPack.
   It has no dependency on Electron, Node or a network connection at launch.
+  Its NSIS test covers manual setup, silent restart updates and shortcut migration.
 
 Keep platform-specific work behind the appropriate packaging hook. Update this map and
 the patch list when changing build inputs, installation paths or upgrade behavior.

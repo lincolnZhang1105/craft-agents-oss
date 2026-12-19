@@ -1,3 +1,25 @@
+; MoLink OEM: older clients pass --updated --force-run without /S. After
+; initMultiUser, only skip the wizard for one existing install in its registered
+; directory. Leave manual installs and ordinary quit updates alone. Remove
+; customInit to return mode selection to electron-builder.
+!macro customInit
+  ${If} ${isUpdated}
+  ${AndIf} ${isForceRun}
+    SetSilent normal
+    ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+      ${If} $installMode == "CurrentUser"
+      ${AndIf} $perUserInstallationFolder == "$INSTDIR"
+      ${AndIf} $perMachineInstallationFolder == ""
+        SetSilent silent
+      ${ElseIf} $installMode == "all"
+      ${AndIf} $perMachineInstallationFolder == "$INSTDIR"
+      ${AndIf} $perUserInstallationFolder == ""
+        SetSilent silent
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 ; MoLink OEM: Route both new and retained shortcuts through the Windows preflight.
 ; Assisted upgrades can remove links. Recreate them with the Electron icon and app ID.
 ; To drop preflight, restore $appExe targets here and remove the Windows afterPack call.

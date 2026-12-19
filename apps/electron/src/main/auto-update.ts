@@ -512,9 +512,9 @@ export async function installUpdate(): Promise<void> {
   }
 
   try {
-    // isSilent=false shows the installer UI on Windows if needed (fallback)
-    // isForceRunAfter=true ensures the app relaunches after install
-    autoUpdater.quitAndInstall(false, true)
+    // MoLink OEM: request silent NSIS updates and relaunch on explicit restart.
+    // Restore false for the first argument if the assisted installer is removed.
+    autoUpdater.quitAndInstall(IS_WINDOWS, true)
   } catch (error) {
     __isUpdating = false
     autoUpdateLog.error('quitAndInstall failed', error)
