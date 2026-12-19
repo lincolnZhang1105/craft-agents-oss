@@ -18,6 +18,15 @@ test('displays live identity, initials and USD balances including zero', () => {
   }
 })
 
+test('daily check-in needs an enabled site and a live account', () => {
+  const enabled = { ...status, checkinActive: true }
+  expect(accountDisplay(enabled).showCheckin).toBe(true)
+  for (const unavailable of [null, status, { ...status, checkinActive: false },
+    { ...enabled, signedIn: false }, { ...enabled, needsSignIn: true }, { ...enabled, error: 'offline' }]) {
+    expect(accountDisplay(unavailable).showCheckin).toBe(false)
+  }
+})
+
 test('offline and expired profiles hide stale balances', () => {
   expect(accountDisplay({ ...status, error: 'offline' })).toMatchObject({ state: 'offline', amount: null, name: '林' })
   expect(accountDisplay({ ...status, needsSignIn: true })).toMatchObject({ state: 'expired', amount: null })

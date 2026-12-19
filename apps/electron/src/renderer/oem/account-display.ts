@@ -14,5 +14,6 @@ export function accountDisplay(status: MolinkStatus | null) {
   const amount = balance === null ? null : balance.toLocaleString('en-US', {
     style: 'currency', currency: 'USD', maximumFractionDigits: Math.abs(balance) < 1 ? 3 : 2,
   })
-  return { state, account, username, name, initials, balance, amount }
+  const showCheckin = !!account && status?.checkinActive === true
+  return { state, account, username, name, initials, balance, amount, showCheckin }
 }

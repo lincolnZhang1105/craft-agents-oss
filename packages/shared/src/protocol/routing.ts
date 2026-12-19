@@ -345,6 +345,7 @@ export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
   // model (it can reuse that server's LLM connections); the Laya probe tests what that server reaches
   // OEM: MoLink account state lives with the LLM connections it manages.
   RPC_CHANNELS.molink.GET_STATUS,
+  RPC_CHANNELS.molink.CHECKIN, // MoLink OEM: the account service owns check-in credentials.
   RPC_CHANNELS.molink.START_LOGIN,
   RPC_CHANNELS.molink.WAIT_LOGIN,
   RPC_CHANNELS.molink.CANCEL_LOGIN,

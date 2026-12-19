@@ -635,6 +635,8 @@ export interface ElectronAPI {
 
   // OEM: MoLink account, groups and models
   molinkGetStatus(): Promise<import('@molink/oem/account').MolinkStatus>
+  // MoLink OEM: keep dashboard credentials in the account service.
+  molinkCheckin(action: 'status' | 'claim', accountId: number, proof?: string): Promise<import('@molink/oem/relay').CheckinResult>
   /** Opens the browser and returns at once; collect the result with molinkWaitLogin. */
   molinkStartLogin(): Promise<void>
   /** Long-polls (under the 30 s RPC timeout) until the login started by molinkStartLogin / molinkSignInWithToken finishes. */

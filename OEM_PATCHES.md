@@ -11,6 +11,8 @@ upstream code so an upgrade is a merge plus a checklist, not archaeology.
     service, i18n fix, image source definitions. Unit tests: `bun test packages/molink-oem/src`.
   - `packages/server-core/src/oem/`: RPC handlers and the built-in image source wiring.
   - `apps/electron/src/renderer/oem/`: login step, account menu, balance chip, group menu, logo.
+    Daily check-in uses the existing account RPC bridge and a single HTTPS
+    frame exception in `apps/electron/src/renderer/index.html` for Turnstile.
   - `apps/electron/resources/oem/`: logo, `mcp/molink-image/server.mjs` (image MCP server).
   - `oem/scripts/rebrand.ts`: the scripted rebrand pass.
   - `oem/windows-startup/`: standalone Windows launcher and recovery tests. See [build and test instructions](oem/windows-startup/README.md).

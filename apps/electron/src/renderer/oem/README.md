@@ -13,6 +13,12 @@ existing palettes and workspace overrides behind Advanced colors.
 Use the existing popover, theme tokens and @molink/oem strings.
 Preserve keyboard navigation and keep private credentials out of rendered content.
 
+`DailyCheckin.tsx` queries the current account only while its menu is open. A
+click submits once via `molink:checkin`. Only the Turnstile widget may load in
+the extra HTTPS frame allowed by `index.html`. Its private MessagePort carries
+a single proof. Never load the dashboard or pass a credential into the frame.
+Check authorization, duplicate claims, cancelled verification and balance refresh.
+
 Run `bun test ./apps/electron/src/renderer/oem` and `bun run typecheck:electron`
 from the repository root. Check narrow windows, both themes, low balance, signed-out,
 expired and offline accounts. Check that the language and theme pickers fit a

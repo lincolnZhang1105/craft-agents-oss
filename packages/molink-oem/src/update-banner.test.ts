@@ -6,13 +6,13 @@ describe('update banner copy', () => {
     it(`${locale} has the four update banner strings`, () => {
       const messages = MOLINK_MESSAGES[locale]
       for (const key of ['molink.update.available', 'molink.update.downloading', 'molink.update.ready', 'molink.update.restart']) {
-        expect(messages[key], key).toBeTruthy()
+        expect(messages?.[key], key).toBeTruthy()
       }
     })
   }
 
   it('names the version in the ready line', () => {
-    expect(MOLINK_MESSAGES['zh-Hans']['molink.update.ready']).toContain('{{version}}')
-    expect(MOLINK_MESSAGES.en['molink.update.downloading']).toContain('{{percent}}')
+    expect(MOLINK_MESSAGES['zh-Hans']?.['molink.update.ready']).toContain('{{version}}')
+    expect(MOLINK_MESSAGES.en?.['molink.update.downloading']).toContain('{{percent}}')
   })
 })

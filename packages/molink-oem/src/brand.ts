@@ -25,6 +25,7 @@ export const MOLINK_AUTHORIZE_CLIENT = 'craft'
 /** Where users create an access token by hand for the paste fallback. */
 export const MOLINK_ACCESS_TOKEN_SETTINGS_URL = `${MOLINK_ORIGIN}/security`
 export const MOLINK_TOPUP_URL = `${MOLINK_ORIGIN}/wallet`
+export const MOLINK_CHECKIN_WIDGET = `${MOLINK_ORIGIN}/api/user/oem/workbench/verify`
 export const MOLINK_WEBSITE_URL = MOLINK_ORIGIN
 export const MOLINK_SUPPORT_EMAIL = 'support@getmolinkapi.com'
 

@@ -353,6 +353,7 @@ export const RPC_CHANNELS = {
   // OEM: MoLink account, groups and models (packages/server-core/src/oem/molink-rpc.ts).
   molink: {
     GET_STATUS: 'molink:getStatus',
+    CHECKIN: 'molink:checkin', // MoLink OEM: remove with the account menu check-in action.
     START_LOGIN: 'molink:startLogin',
     WAIT_LOGIN: 'molink:waitLogin',
     CANCEL_LOGIN: 'molink:cancelLogin',

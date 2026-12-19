@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { cn } from '@/lib/utils'
 import { AccountShortcuts, type AccountActions } from './AccountShortcuts'
 import { accountDisplay } from './account-display'
+import { DailyCheckin } from './DailyCheckin'
 import { molinkBrowserLogin } from './molink-login'
 import { refreshMolinkStatus, useMolinkStatus } from './molink-store'
 
@@ -19,7 +20,7 @@ export function MolinkAccountRow({ actions, triggerProps }: {
   const [busy, setBusy] = useState<'login' | 'refresh' | 'logout' | null>(null)
   const [error, setError] = useState<'loginFailed' | 'logoutFailed' | null>(null)
   const [confirming, setConfirming] = useState(false)
-  const { state, account, username, name, initials, amount, balance } = accountDisplay(status)
+  const { state, account, username, name, initials, amount, balance, showCheckin } = accountDisplay(status)
   const title = name || t('molink.account.title')
   const label = t(`molink.account.${state}`)
   const low = balance !== null && balance < 1
@@ -135,6 +136,9 @@ export function MolinkAccountRow({ actions, triggerProps }: {
             </button>
           )}
           {error && <p role="alert" className="px-2.5 pb-2 text-label-sm text-destructive">{t(`molink.account.${error}`)}</p>}
+          {open && showCheckin && account && !confirming && busy !== 'login' && typeof window.electronAPI.molinkCheckin === 'function' && (
+            <DailyCheckin key={account.userId} accountId={account.userId} onAuthorize={() => void run('login')} />
+          )}
           <AccountShortcuts actions={actions} close={() => changeOpen(false)} />
           {status?.signedIn && (
             <div className="border-t border-separator pt-1">

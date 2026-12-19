@@ -5,7 +5,7 @@
  * Endpoints (measured against getmolinkapi.com, new-api rc.52):
  * - GET  /api/user/self/groups   PAT scope profile:read  -> { data: { [group]: { ratio, desc } } }
  * - GET  /api/user/self          PAT scope profile:read  -> { data: { quota, used_quota, group, username, ... } }
- * - GET  /api/status             public                  -> { data: { quota_per_unit, ... } }
+ * - GET  /api/status             public                  -> { data: { quota_per_unit, oem_monthly_checkin_active, ... } }
  * - GET  /api/token/?p&size      PAT scope api_key:read  -> { data: { items: Token[] } } (masked keys)
  * - POST /api/token/             PAT scope api_key:write -> { success } (no key returned)
  * - POST /api/token/:id/key      PAT scope api_key:reveal-> { data: { key } } (without the sk- prefix)
@@ -40,6 +40,11 @@ export interface MolinkToken {
   group: string
   status: number
 }
+
+export type CheckinResult =
+  | { state: 'available'; turnstile: boolean }
+  | { state: 'checked'; rewardUsd: number }
+  | { state: 'disabled' | 'authorize' | 'error' | 'limited' }
 
 /** Name of the hidden per-group API key the client owns. */
 export const CLIENT_TOKEN_PREFIX = 'MoLink Workbench · '
@@ -84,13 +89,15 @@ export class MolinkRelayClient {
     this.timeoutMs = options.timeoutMs ?? 20_000
   }
 
-  private async request<T>(method: string, path: string, body?: unknown, bearer = this.accessToken): Promise<Envelope<T>> {
+  private async request<T>(method: string, path: string, body?: unknown, bearer = this.accessToken, challenge?: string): Promise<Envelope<T>> {
     const headers: Record<string, string> = { Accept: 'application/json', Authorization: `Bearer ${bearer}` }
+    if (challenge) headers['X-MoLink-Turnstile'] = challenge
     if (body !== undefined) headers['Content-Type'] = 'application/json'
     const response = await this.fetchImpl(`${this.origin}${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
+      ...(challenge ? { redirect: 'error' as const } : {}),
       signal: AbortSignal.timeout(this.timeoutMs),
     })
     let payload: Envelope<T> & { error?: { message?: string } }
@@ -106,6 +113,39 @@ export class MolinkRelayClient {
     return payload
   }
 
+  async checkin(action: 'status' | 'claim', accountId: number, challenge?: string): Promise<CheckinResult> {
+    const claim = action === 'claim'
+    try {
+      const { data } = await this.request<{
+        account_id: number; available: boolean; checked_in_today: boolean
+        total_quota: number; quota_per_unit: number; turnstile: boolean
+      }>(claim ? 'POST' : 'GET', '/api/user/oem/workbench/checkin',
+        claim ? { account_id: accountId } : undefined, this.accessToken, challenge)
+      if (data?.account_id !== accountId) return { state: 'error' }
+      if (data.checked_in_today === true) {
+        if (!Number.isSafeInteger(data.total_quota) || data.total_quota < 0 ||
+          !Number.isFinite(data.quota_per_unit) || data.quota_per_unit <= 0) return { state: 'error' }
+        return { state: 'checked', rewardUsd: data.total_quota / data.quota_per_unit }
+      }
+      if (claim || data.checked_in_today !== false) return { state: 'error' }
+      return data.available ? { state: 'available', turnstile: data.turnstile === true } : { state: 'disabled' }
+    } catch (error) {
+      if (error instanceof MolinkRelayError) {
+        if (error.status === 404) return { state: 'disabled' }
+        if (error.status === 429) return { state: 'limited' }
+        if (error.status === 401 || (error.status === 403 && error.code === 'ACCESS_TOKEN_SCOPE_DENIED')) {
+          return { state: 'authorize' }
+        }
+        // Another window may have claimed today's reward. Never replay a write.
+        if (claim && error.status === 409) {
+          const current = await this.checkin('status', accountId)
+          if (current.state === 'checked') return current
+        }
+      }
+      return { state: 'error' }
+    }
+  }
+
   async listGroups(): Promise<MolinkGroup[]> {
     const { data } = await this.request<Record<string, { ratio?: number | string; desc?: string }>>('GET', '/api/user/self/groups')
     return Object.entries(data ?? {})
@@ -113,17 +153,22 @@ export class MolinkRelayClient {
       .sort((a, b) => sortGroups(a.name, b.name))
   }
 
-  async getQuotaPerUnit(): Promise<number> {
+  async getSiteSettings(): Promise<{ quotaPerUnit: number; checkinActive: boolean }> {
     const response = await this.fetchImpl(`${this.origin}/api/status`, { signal: AbortSignal.timeout(this.timeoutMs) })
-    const payload = (await response.json().catch(() => ({}))) as Envelope<{ quota_per_unit?: number }>
+    const payload = (await response.json().catch(() => ({}))) as Envelope<{
+      quota_per_unit?: number; oem_monthly_checkin_active?: boolean
+    }>
     const value = payload.data?.quota_per_unit
-    return typeof value === 'number' && value > 0 ? value : 500_000
+    return {
+      quotaPerUnit: typeof value === 'number' && value > 0 ? value : 500_000,
+      checkinActive: response.ok && payload.success !== false && payload.data?.oem_monthly_checkin_active === true,
+    }
   }
 
   async getAccount(quotaPerUnit?: number): Promise<MolinkAccount> {
     const [self, unit] = await Promise.all([
       this.request<{ id?: number; username?: string; display_name?: string; group?: string; quota?: number; used_quota?: number }>('GET', '/api/user/self'),
-      quotaPerUnit ? Promise.resolve(quotaPerUnit) : this.getQuotaPerUnit(),
+      quotaPerUnit || this.getSiteSettings().then(site => site.quotaPerUnit),
     ])
     const data = self.data ?? {}
     const quota = Number(data.quota ?? 0)

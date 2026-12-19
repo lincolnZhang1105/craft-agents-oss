@@ -20,6 +20,7 @@ import {
   pickDefaultModel,
   pickMiniModel,
   type FetchLike,
+  type CheckinResult,
   type MolinkAccount,
   type MolinkGroup,
 } from './relay.ts'
@@ -64,6 +65,8 @@ export interface MolinkProfile {
 
 export interface MolinkStatus {
   signedIn: boolean
+  /** Site-wide availability only. The website owns the user's check-in history. */
+  checkinActive?: boolean
   profile: MolinkProfile | null
   /** null when the account could not be read (offline, revoked). */
   account: MolinkAccount | null
@@ -156,7 +159,7 @@ export async function chooseLiveModels(
 }
 
 export class MolinkAccountService {
-  private quotaPerUnit: number | undefined
+  private site?: { quotaPerUnit: number; checkinActive: boolean; refreshAt: number }
 
   constructor(
     private readonly host: MolinkHost,
@@ -207,16 +210,34 @@ export class MolinkAccountService {
     this.host.notifyChanged()
   }
 
+  async checkin(action: unknown, accountId: unknown, challenge?: unknown): Promise<CheckinResult> {
+    if ((action !== 'status' && action !== 'claim') || typeof accountId !== 'number' ||
+      !Number.isSafeInteger(accountId) || accountId < 1 ||
+      (challenge !== undefined && (action !== 'claim' || typeof challenge !== 'string' ||
+        !/^[!-~]{1,2048}$/.test(challenge)))) return { state: 'error' }
+    const client = await this.client()
+    return client ? client.checkin(action, accountId, challenge) : { state: 'authorize' }
+  }
+
   async status(): Promise<MolinkStatus> {
     const profile = this.host.loadProfile()
     const client = await this.client()
     if (!client) return { signedIn: false, profile: null, account: null, groups: [] }
     const connected = new Set(this.host.listConnectionSlugs())
     try {
-      this.quotaPerUnit ??= await client.getQuotaPerUnit()
-      const [account, groups] = await Promise.all([client.getAccount(this.quotaPerUnit), client.listGroups()])
+      // Reuse the public quota lookup. Re-read the feature flag in long-running tray sessions.
+      if (!this.site || Date.now() >= this.site.refreshAt) {
+        try {
+          this.site = { ...await client.getSiteSettings(), refreshAt: Date.now() + 5 * 60_000 }
+        } catch (error) {
+          if (!this.site) throw error
+          this.site = { ...this.site, checkinActive: false, refreshAt: Date.now() + 60_000 }
+        }
+      }
+      const [account, groups] = await Promise.all([client.getAccount(this.site.quotaPerUnit), client.listGroups()])
       return {
         signedIn: true,
+        checkinActive: this.site.checkinActive,
         profile,
         account,
         groups: groups.map((g) => ({ ...g, slug: connectionSlugForGroup(g.name), connected: connected.has(connectionSlugForGroup(g.name)) })),

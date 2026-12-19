@@ -37,6 +37,7 @@ import { ensureMolinkImageSource } from './molink-image-source'
 
 export const MOLINK_HANDLED_CHANNELS = [
   RPC_CHANNELS.molink.GET_STATUS,
+  RPC_CHANNELS.molink.CHECKIN,
   RPC_CHANNELS.molink.START_LOGIN,
   RPC_CHANNELS.molink.WAIT_LOGIN,
   RPC_CHANNELS.molink.CANCEL_LOGIN,
@@ -122,6 +123,8 @@ export function registerMolinkHandlers(server: RpcServer, deps: HandlerDeps): vo
   }
 
   server.handle(RPC_CHANNELS.molink.GET_STATUS, async () => service.status())
+  server.handle(RPC_CHANNELS.molink.CHECKIN, async (_ctx, action: unknown, accountId: unknown, proof?: unknown) =>
+    service.checkin(action, accountId, proof))
 
   // Login takes as long as the user needs in the browser, plus the first group's
   // key and model probes; every RPC call times out after 30 s. So start/signIn

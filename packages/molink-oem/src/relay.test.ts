@@ -20,6 +20,60 @@ function fakeRelay(routes: Record<string, (call: Call) => { status?: number; bod
 }
 
 describe('MolinkRelayClient', () => {
+  test('reads check-in status and submits once with the account and optional challenge header', async () => {
+    const requests: Request[] = []
+    const client = new MolinkRelayClient('nap_test', { fetch: async (url, init) => {
+      const req = new Request(url, init)
+      requests.push(req)
+      const checked = req.method === 'POST'
+      return Response.json({ success: true, data: {
+        account_id: 7, available: true, turnstile: true, checked_in_today: checked,
+        total_quota: checked ? 80_000 : 0, quota_per_unit: 500_000,
+      } })
+    } })
+    expect(await client.checkin('status', 7)).toEqual({ state: 'available', turnstile: true })
+    expect(await client.checkin('claim', 7, 'proof')).toEqual({ state: 'checked', rewardUsd: 0.16 })
+    expect(requests.map(r => r.method)).toEqual(['GET', 'POST'])
+    const post = requests[1]!
+    expect(post.url).toBe('https://getmolinkapi.com/api/user/oem/workbench/checkin')
+    expect(post.headers.get('authorization')).toBe('Bearer nap_test')
+    expect(post.headers.get('X-MoLink-Turnstile')).toBe('proof')
+    expect(await post.json()).toEqual({ account_id: 7 })
+    expect((await client.checkin('status', 2)).state).toBe('error')
+  })
+
+  test('reconciles a duplicate with one read and never retries a claim', async () => {
+    const { client, calls } = fakeRelay({
+      'POST /api/user/oem/workbench/checkin': () => ({ status: 409, body: { success: false } }),
+      'GET /api/user/oem/workbench/checkin': () => ({ body: { success: true, data: {
+        account_id: 7, checked_in_today: true, total_quota: 250_000, quota_per_unit: 500_000,
+      } } }),
+    })
+    expect(await client.checkin('claim', 7)).toEqual({ state: 'checked', rewardUsd: 0.5 })
+    expect(calls.map(c => c.method)).toEqual(['POST', 'GET'])
+  })
+
+  test('old grants need consent and old servers hide the action', async () => {
+    for (const [status, state] of [[403, 'authorize'], [404, 'disabled'], [429, 'limited']] as const) {
+      const { client } = fakeRelay({
+        'GET /api/user/oem/workbench/checkin': () => ({ status, body: { success: false, code: 'ACCESS_TOKEN_SCOPE_DENIED' } }),
+      })
+      expect((await client.checkin('status', 7)).state).toBe(state)
+    }
+  })
+
+  test('uses the public OEM check-in flag only, without sending credentials', async () => {
+    for (const active of [true, false, 'true', undefined]) {
+      const { client, calls } = fakeRelay({
+        'GET /api/status': () => ({ body: { success: true, data: {
+          quota_per_unit: 250_000, checkin_enabled: true, oem_monthly_checkin_active: active,
+        } } }),
+      })
+      expect(await client.getSiteSettings()).toEqual({ quotaPerUnit: 250_000, checkinActive: active === true })
+      expect(calls).toEqual([{ method: 'GET', url: '/api/status', auth: null, body: undefined }])
+    }
+  })
+
   test('lists groups with default first and auto last', async () => {
     const { client, calls } = fakeRelay({
       'GET /api/user/self/groups': () => ({ body: { success: true, data: { vip: { ratio: 2, desc: 'VIP' }, auto: { ratio: 'auto', desc: '' }, default: { ratio: 1, desc: '默认' } } } }),

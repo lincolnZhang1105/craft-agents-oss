@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test, setSystemTime } from 'bun:test'
 import { ACCESS_TOKEN_SLOT, MolinkAccountService, chooseLiveModels, connectionSlugForGroup, type MolinkConnectionSpec, type MolinkHost, type MolinkProfile } from './account.ts'
 import { clientTokenName, type FetchLike } from './relay.ts'
 
@@ -66,6 +66,44 @@ function fakeRelay() {
 }
 
 describe('MolinkAccountService', () => {
+  test('rejects malformed check-in RPC inputs and never submits without a credential', async () => {
+    const { host, secrets } = fakeHost()
+    let requests = 0
+    const service = new MolinkAccountService(host, { fetch: async () => { requests++; throw new Error('unexpected request') } })
+    expect((await service.checkin('claim', 7)).state).toBe('authorize')
+    secrets.set(ACCESS_TOKEN_SLOT, TOKEN)
+    expect((await service.checkin('invalid', 7)).state).toBe('error')
+    expect((await service.checkin('claim', 0)).state).toBe('error')
+    expect((await service.checkin('claim', 7, 'x'.repeat(2049))).state).toBe('error')
+    expect(requests).toBe(0)
+  })
+
+  test('refreshes the check-in flag without polling it on every balance read', async () => {
+    const { host, secrets } = fakeHost()
+    const relay = fakeRelay()
+    let active = true
+    let requests = 0
+    const service = new MolinkAccountService(host, { fetch: async (url, init) => {
+      if (new URL(url).pathname !== '/api/status') return relay.fetchImpl(url, init)
+      requests++
+      return Response.json({ success: true, data: { quota_per_unit: 250_000, oem_monthly_checkin_active: active } })
+    } })
+    expect((await service.status()).checkinActive).toBeUndefined()
+    expect(requests).toBe(0)
+    secrets.set(ACCESS_TOKEN_SLOT, TOKEN)
+    try {
+      expect((await service.status()).checkinActive).toBe(true)
+      expect((await service.status()).account?.balanceUsd).toBe(20)
+      expect(requests).toBe(1)
+      active = false
+      setSystemTime(Date.now() + 5 * 60_000)
+      expect((await service.status()).checkinActive).toBe(false)
+      expect(requests).toBe(2)
+    } finally {
+      setSystemTime()
+    }
+  })
+
   test('sign-in stores the token, connects the user group and makes it default', async () => {
     const { host, secrets, connections, getDefault } = fakeHost()
     const relay = fakeRelay()

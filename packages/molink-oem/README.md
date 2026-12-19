@@ -8,5 +8,10 @@ The renderer uses the shared translations and the public profile returned by RPC
 Keep the account shortcuts, sign-out warning and appearance labels in the
 Chinese and English bundles in `src/i18n.ts`. The renderer owns menu behavior.
 
+`MolinkAccountService.checkin` uses the dedicated Workbench status and claim
+routes with the user's `checkin:write` grant. Keep the legacy dashboard routes
+session-only. A conflict triggers a status read. Never retry a claim automatically.
+Use the reward and unit reported by the server, including any milestone bonus.
+
 Run `bun test ./packages/molink-oem/src` at the repository root. Keep the
 package exports, this document and OEM_PATCHES.md aligned when changing boundaries.
