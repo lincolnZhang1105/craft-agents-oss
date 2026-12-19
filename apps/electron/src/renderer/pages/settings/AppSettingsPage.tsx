@@ -32,6 +32,9 @@ import {
 } from '@/components/settings'
 import { useUpdateChecker } from '@/hooks/useUpdateChecker'
 import { CraftySettingsSection } from './CraftySettingsSection'
+// MoLink OEM: remove this settings slot with the Windows tray bridge.
+import { TraySettings } from '../../oem/TraySettings'
+import { notificationPreferenceChanged } from '../../oem/tray-notifications'
 
 export const meta: DetailsPageMeta = {
   navigator: 'settings',
@@ -152,6 +155,7 @@ export default function AppSettingsPage() {
   const handleNotificationsEnabledChange = useCallback(async (enabled: boolean) => {
     setNotificationsEnabled(enabled)
     await window.electronAPI.setNotificationsEnabled(enabled)
+    notificationPreferenceChanged(enabled)
   }, [])
 
   const handleKeepAwakeEnabledChange = useCallback(async (enabled: boolean) => {
@@ -214,6 +218,7 @@ export default function AppSettingsPage() {
           checked={notificationsEnabled}
           onCheckedChange={handleNotificationsEnabledChange}
         />
+        <TraySettings />
         <SettingsToggle
           label={t("settings.power.keepScreenAwake")}
           description={t("settings.power.keepScreenAwakeDesc")}

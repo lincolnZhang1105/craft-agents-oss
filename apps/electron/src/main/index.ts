@@ -112,6 +112,10 @@ import { registerPiModelResolver } from '@craft-agent/shared/config'
 import { getPiModelsForAuthProvider, getAllPiModels } from '@craft-agent/shared/config'
 import { initNotificationService, initBadgeIcon, initInstanceBadge, updateBadgeCount } from './notifications'
 import { checkForUpdatesOnLaunch, setAutoUpdateEventSink, isUpdating, setBeforeUpdateQuitHook, setBeforeUpdateInstallHook, setInstallQuitFailedHook } from './auto-update'
+// MoLink OEM: detach these Windows tray hooks together when Craft owns the lifecycle.
+import { checkForUpdates, getUpdateInfo } from './auto-update'
+import { installWindowsTray } from './oem/windows-tray'
+import { revealTrayWindow } from './oem/tray-window'
 import type { EventSink } from '@craft-agent/server-core/transport'
 import { validateGitBashPath, checkVCRedistInstalled } from '@craft-agent/server-core/services'
 
@@ -324,6 +328,7 @@ if (!gotTheLock) {
       const windows = windowManager.getAllWindows()
       if (windows.length > 0) {
         const win = windows[0].window
+        revealTrayWindow(win)
         if (win.isMinimized()) win.restore()
         win.focus()
       }
@@ -471,6 +476,14 @@ app.whenReady().then(async () => {
     // Skip server-side initialization (SessionManager, model refresh, platform injection).
     const isClientOnly = !!process.env.CRAFT_SERVER_URL
     const isHeadless = !!process.env.CRAFT_HEADLESS
+    if (!isHeadless && process.platform === 'win32') {
+      installWindowsTray(windows, {
+        quitting: () => isQuitting || isUpdating(),
+        ready: () => getUpdateInfo().downloadState === 'ready',
+        check: () => checkForUpdates({ autoDownload: true }),
+        warn: (message, err) => mainLog.warn(message, err),
+      })
+    }
 
     if (isClientOnly) {
       mainLog.info(`Client-only mode: CRAFT_SERVER_URL=${process.env.CRAFT_SERVER_URL} (server initialization skipped)`)

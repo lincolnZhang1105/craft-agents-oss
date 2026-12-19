@@ -8,6 +8,8 @@
  */
 
 import { Notification, app, BrowserWindow, nativeImage } from 'electron'
+// MoLink OEM: reveal the hidden workspace on notification click. Remove with the tray.
+import { revealTrayWindow } from './oem/tray-window'
 import { join } from 'path'
 import { readFileSync } from 'fs'
 import { mainLog } from './logger'
@@ -100,6 +102,7 @@ function handleNotificationClick(workspaceId: string, sessionId: string): void {
 
   if (window && !window.isDestroyed() && !window.webContents.isDestroyed()) {
     // Focus the window
+    revealTrayWindow(window)
     if (window.isMinimized()) {
       window.restore()
     }

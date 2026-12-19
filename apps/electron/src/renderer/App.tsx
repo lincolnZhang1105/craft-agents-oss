@@ -23,6 +23,9 @@ import { DismissibleLayerProvider } from '@/context/DismissibleLayerContext'
 import { useWindowCloseHandler } from '@/hooks/useWindowCloseHandler'
 import { useOnboarding } from '@/hooks/useOnboarding'
 import { useNotifications } from '@/hooks/useNotifications'
+// MoLink OEM: remove this status publisher with the Windows tray. Keep upstream notifications.
+import { TraySync } from './oem/TraySync'
+import { detachedCompletion } from './oem/tray-notifications'
 import { useSession } from '@/hooks/useSession'
 import { useUpdateChecker } from '@/hooks/useUpdateChecker'
 import { NavigationProvider } from '@/contexts/NavigationContext'
@@ -310,7 +313,7 @@ function SessionLoadErrorScreen({
 }
 
 export default function App() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
 
   // Initialize renderer perf tracking early (debug mode = running from source)
   // Uses useEffect with empty deps to run once on mount before any session switches
@@ -1047,6 +1050,11 @@ export default function App() {
       // Check if session is currently streaming (atom is source of truth)
       const atomSession = store.get(sessionAtomFamily(sessionId))
       const isStreaming = atomSession?.isProcessing === true
+      // MoLink OEM: route detached completions through the existing focus/permission gates.
+      if (window.molinkTray && event.type === 'task_completed' && atomSession
+        && detachedCompletion(atomSession, store.get(backgroundTasksAtomFamily(sessionId)), event)) {
+        showSessionNotification(atomSession, i18n.language.startsWith('zh') ? '后台任务已完成' : 'Background task completed')
+      }
       const isHandoff = handoffEventTypes.has(event.type)
 
       // During streaming OR for handoff events: use atom as source of truth
@@ -2124,6 +2132,9 @@ export default function App() {
         >
           {/* Handle window close requests (X button, Cmd+W) - close modal first if open */}
           <WindowCloseHandler />
+          {window.molinkTray && isFullyReady && (
+            <TraySync onNewChat={() => setMenuNewChatTrigger(n => n + 1)} onNotifications={setNotificationsEnabled} />
+          )}
 
           {/* Splash screen overlay - fades out when fully ready */}
           {showSplash && (

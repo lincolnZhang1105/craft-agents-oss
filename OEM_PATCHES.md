@@ -59,6 +59,28 @@ URLs (attribution stays).
 | `apps/electron/src/renderer/components/app-shell/UpdateBanner.tsx` and `hooks/useUpdateChecker.ts` | Announce automatic download retries and report errors on a manual check. |
 | `apps/electron/resources/icon.{ico,icns,png}`, `source.png`, `src/renderer/oem/molink-logo.png` | MoLink icon from the site's 768 px logo (`getmolinkapi.com/assets/molink-logo.png`): rounded tile cropped out, upscaled to 1024 px; Windows/PNG full-bleed, icns on Apple's 824/1024 grid. `resources/Assets.car` (Craft's macOS 26 Liquid Glass icon) deleted, so `afterPack.cjs` skips it and macOS uses `icon.icns`; to get Liquid Glass back, build a MoLink `icon.icon` and compile it with `actool` on a Mac |
 
+### Windows tray and startup
+
+Craft v0.16.5 had no Electron tray. The fork owns the Windows controller under
+`apps/electron/src/main/oem`, its narrow bridge in `src/oem` and the task and
+settings adapters under `src/renderer/oem`. The upstream touch points are
+`main/index.ts`, `main/window-manager.ts`, `main/deep-link.ts`,
+`main/notifications.ts`, `preload/bootstrap.ts`, `renderer/App.tsx`,
+`renderer/pages/settings/AppSettingsPage.tsx` and the OEM installer include.
+Check the OEM READMEs and run `bun test ./apps/electron/src/main/oem ./apps/electron/src/renderer/oem`.
+
+Keep a potential public change on clean Craft sources. The reusable part is
+close/restore, opt-in login, explicit quit and update safety with tests. Keep
+account data, launcher, branding, task projections and update feed in MoLink.
+Review Craft issues and PRs before drafting any change. No automated publishing.
+
+On an incoming tag, review matches and release notes even if Git reports a clean
+merge. Compare last-window behavior, Ctrl+W, multiple windows, deep links, quit,
+updater handoff, login paths and uninstall. Use one owner for each lifecycle.
+If Craft covers these cases, remove the corresponding hooks and policy together,
+migrate the opt-out and launcher entry, and adapt only the missing MoLink menu
+items. Verify exactly one tray, one startup entry and one completion notification.
+
 ### Login vs the 30 s RPC timeout
 Every renderer→server RPC times out after 30 s (`REQUEST_TIMEOUT_MS`), but browser login waits for the user, then signs in (account, groups, first group key, model probes). 0.16.6: `molink:startLogin` / `molink:signInWithToken` return at once; the renderer long-polls the new `molink:waitLogin` (20 s windows) via `apps/electron/src/renderer/oem/molink-login.ts`; `packages/molink-oem/src/login-coordinator.ts` owns the session. Model probing is capped at 12 s total (10 s per request).
 
@@ -160,6 +182,7 @@ blockmap) to `https://getmolinkapi.com/downloads/workbench/` instead.
 
 ```
 git fetch upstream --tags
+bun oem/scripts/check-upstream-tray.ts vX.Y.Z
 git checkout molink
 git merge vX.Y.Z           # resolve conflicts; every OEM site above is a candidate
 bun install

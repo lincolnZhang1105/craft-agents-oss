@@ -37,6 +37,8 @@
 import type { BrowserWindow } from 'electron'
 import { mainLog } from './logger'
 import type { WindowManager } from './window-manager'
+// MoLink OEM: drop this reveal hook with the Windows tray. A hidden window cannot take focus.
+import { revealTrayWindow } from './oem/tray-window'
 import { RPC_CHANNELS } from '../shared/types'
 import type { EventSink } from '@craft-agent/server-core/transport'
 
@@ -308,6 +310,7 @@ export async function handleDeepLink(
     }
 
     // Focus the window
+    revealTrayWindow(window)
     if (window.isMinimized()) {
       window.restore()
     }

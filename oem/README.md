@@ -5,6 +5,9 @@ client domains live with their respective packages. See [OEM_PATCHES.md](../OEM_
 for the upstream integration points.
 
 - `scripts/rebrand.ts` applies the branding pass. Verify with `bun oem/scripts/rebrand.ts --check`.
+- Run `bun oem/scripts/check-upstream-tray.ts vX.Y.Z` against the incoming Craft tag
+  before merging. Exit 1 lists possible overlap for review. Exit 2 means that
+  the revision or search could not be read. See OEM_PATCHES.md for migration.
 - [windows-startup](./windows-startup/README.md) builds the Windows launcher during afterPack.
   It has no dependency on Electron, Node or a network connection at launch.
 

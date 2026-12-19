@@ -18,6 +18,8 @@
 
 import '@sentry/electron/preload'
 import { contextBridge, ipcRenderer, shell, webUtils } from 'electron'
+// MoLink OEM: Windows-only tray IPC. Remove this binding with the two tray consumers.
+import { createTrayBridge } from '../oem/tray-bridge'
 import { WsRpcClient, type TransportConnectionState } from '../transport/client'
 import { RoutedClient } from '../transport/routed-client'
 import { buildClientApi } from '../transport/build-api'
@@ -521,3 +523,6 @@ const WINDOW_VIBRANCY_ARG = '--craft-window-vibrancy='
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)
+if (process.platform === 'win32' && process.isMainFrame) {
+  contextBridge.exposeInMainWorld('molinkTray', createTrayBridge(ipcRenderer))
+}

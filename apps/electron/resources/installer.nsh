@@ -1,6 +1,14 @@
 ; MoLink OEM: Route both new and retained shortcuts through the Windows preflight.
 ; Assisted upgrades can remove links. Recreate them with the Electron icon and app ID.
 ; To drop preflight, restore $appExe targets here and remove the Windows afterPack call.
+; MoLink OEM: remove the optional startup registration only on actual uninstall.
+; Drop this macro when removing tray login preferences.
+!macro customUnInstall
+  ${IfNot} ${isUpdated}
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.getmolinkapi.workbench"
+  ${EndIf}
+!macroend
+
 !macro customInstall
   ${IfNot} ${FileExists} "$INSTDIR\MoLinkLauncher.exe"
     MessageBox MB_OK|MB_ICONSTOP "MoLink Workbench 启动程序缺失，请重新下载安装包并安装。" /SD IDOK

@@ -11,6 +11,8 @@ import { getWorkspaceByNameOrId } from '@craft-agent/shared/config'
 import { classifyExternalUrl, formatBlockedUrlError } from '@craft-agent/shared/utils/url-safety'
 import { RPC_CHANNELS, type WindowCloseRequestSource } from '../shared/types'
 import type { SavedWindow } from './window-state'
+// MoLink OEM: remove both tray calls to restore upstream destroy/focus behavior.
+import { hideLastWindow, revealTrayWindow } from './oem/tray-window'
 
 // Vite dev server URL for hot reload
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
@@ -601,6 +603,7 @@ export class WindowManager {
 
     const managed = this.windows.get(webContentsId)
     if (managed && !managed.window.isDestroyed()) {
+      if (!this.isAppQuitting && hideLastWindow(managed.window, this.getAllWindows().length)) return
       // Remove close listener temporarily to avoid infinite loop,
       // then destroy the window directly
       managed.window.destroy()
@@ -678,6 +681,7 @@ export class WindowManager {
   focusOrCreateWindow(workspaceId: string): BrowserWindow {
     const existing = this.getWindowByWorkspace(workspaceId)
     if (existing) {
+      revealTrayWindow(existing)
       if (existing.isMinimized()) {
         existing.restore()
       }
