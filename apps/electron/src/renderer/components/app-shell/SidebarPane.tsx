@@ -14,8 +14,10 @@ import {
 import { ContextMenuProvider } from "@/components/ui/menu-context"
 import { HotkeyKeycaps } from "@/components/ui/hotkey-keycaps"
 import { SidebarMenu } from "./SidebarMenu"
-// MoLink OEM: keep account status outside scrolling navigation. Remove this import and footer row to detach.
+// MoLink OEM: keep account status and shortcuts outside scrolling navigation.
+// Remove accountActions, the OEM imports and the footer row to detach.
 import { MolinkAccountRow } from "@/oem/MolinkAccountRow"
+import { accountNavId, type AccountActions } from "@/oem/AccountShortcuts"
 import { LeftSidebar, type SidebarItem } from "./LeftSidebar"
 
 interface SidebarPaneProps {
@@ -28,6 +30,7 @@ interface SidebarPaneProps {
   links: SidebarItem[]
   /** Pinned below the scrolling navigation */
   footerLinks: SidebarItem[]
+  accountActions?: AccountActions
   getItemProps?: React.ComponentProps<typeof LeftSidebar>["getItemProps"]
   focusedItemId?: string | null
   /** `openInNewWindow` is true for ⌘/Ctrl-click (same as before: Gmail-style compose) */
@@ -43,6 +46,7 @@ export function SidebarPane({
   onKeyDown,
   links,
   footerLinks,
+  accountActions,
   getItemProps,
   focusedItemId,
   onNewSession,
@@ -108,7 +112,7 @@ export function SidebarPane({
             />
           </div>
         )}
-        <MolinkAccountRow />
+        {accountActions && <MolinkAccountRow actions={accountActions} triggerProps={getItemProps?.(accountNavId)} />}
       </div>
     </div>
   )

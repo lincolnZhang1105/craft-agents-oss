@@ -10,8 +10,15 @@ import { MOLINK_TOPUP_URL } from '@molink/oem/brand'
 import { cn } from '@/lib/utils'
 import { formatUsd, refreshMolinkStatus, useMolinkStatus } from './molink-store'
 import { molinkBrowserLogin } from './molink-login'
+import { useContext } from 'react'
+import { AccountInSidebar } from './AccountShortcuts'
 
 export function MolinkBalanceChip({ compact = false }: { compact?: boolean }) {
+  const inSidebar = useContext(AccountInSidebar)
+  return inSidebar ? null : <ComposerBalance compact={compact} />
+}
+
+function ComposerBalance({ compact }: { compact: boolean }) {
   const { t } = useTranslation()
   const status = useMolinkStatus()
   if (!status?.signedIn) return null

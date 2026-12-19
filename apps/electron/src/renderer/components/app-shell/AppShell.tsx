@@ -74,6 +74,9 @@ import { PanelStackContainer } from "./PanelStackContainer"
 import { CompactSessionListFilter } from "./CompactSessionListFilter"
 import type { ChatDisplayHandle } from "./ChatDisplay"
 import type { SidebarItem as SidebarNavItem } from "./LeftSidebar"
+// MoLink OEM: the account trigger replaces the two footer stops when account RPC is available.
+// Remove this provider and use the upstream footer links to detach.
+import { AccountInSidebar, accountNavId } from "@/oem/AccountShortcuts"
 import { SidebarPane } from "./SidebarPane"
 import { SessionFilterMenu } from "./SessionFilterMenu"
 import { ShellResizeHandle } from "./ShellResizeHandle"
@@ -243,6 +246,8 @@ function AppShellContent({
 
   // Get hotkey labels from centralized action registry
   const newChatHotkey = useActionLabel('app.newChat').hotkey
+  const settingsShortcut = useActionLabel('app.settings').hotkey
+  const hasAccountMenu = !!window.electronAPI?.molinkGetStatus
 
   const [isSidebarVisible, setIsSidebarVisible] = React.useState(() => {
     return storage.get(storage.KEYS.sidebarVisible, !defaultCollapsed)
@@ -1900,11 +1905,15 @@ function AppShellContent({
     result.push({ id: 'nav:projects', type: 'nav', action: handleProjectsClick })
     result.push({ id: 'nav:pages', type: 'nav', action: handlePagesClick })
     result.push({ id: 'nav:automations', type: 'nav', action: handleAutomationsClick })
-    result.push({ id: 'nav:settings', type: 'nav', action: () => handleSettingsClick() })
-    result.push({ id: 'nav:whats-new', type: 'nav', action: handleWhatsNewClick })
+    if (hasAccountMenu) {
+      result.push({ id: accountNavId, type: 'nav', action: () => sidebarItemRefs.current.get(accountNavId)?.click() })
+    } else {
+      result.push({ id: 'nav:settings', type: 'nav', action: () => handleSettingsClick() })
+      result.push({ id: 'nav:whats-new', type: 'nav', action: handleWhatsNewClick })
+    }
 
     return result
-  }, [handleAllSessionsClick, handleFlaggedClick, handleArchivedClick, handleSessionStatusClick, effectiveSessionStatuses, handleLabelClick, labelConfigs, labelTree, viewConfigs, handleViewClick, handleSourcesClick, handleSkillsClick, handleProjectsClick, handlePagesClick, handleAutomationsClick, handleSettingsClick, handleWhatsNewClick])
+  }, [handleAllSessionsClick, handleFlaggedClick, handleArchivedClick, handleSessionStatusClick, effectiveSessionStatuses, handleLabelClick, labelConfigs, labelTree, viewConfigs, handleViewClick, handleSourcesClick, handleSkillsClick, handleProjectsClick, handlePagesClick, handleAutomationsClick, handleSettingsClick, handleWhatsNewClick, hasAccountMenu])
 
   // Toggle folder expanded state
   const handleToggleFolder = React.useCallback((path: string) => {
@@ -2428,6 +2437,7 @@ function AppShellContent({
 
   return (
     <AppShellProvider value={appShellContextValue}>
+      <AccountInSidebar.Provider value={hasAccountMenu && isSidebarVisible && !effectiveSidebarAndNavigatorHidden}>
         {/* === TOP BAR === */}
         <TopBar
           workspaces={workspaces}
@@ -2475,7 +2485,13 @@ function AppShellContent({
                 focused={sidebarFocused}
                 onKeyDown={handleSidebarKeyDown}
                 links={sidebarLinks}
-                footerLinks={sidebarFooterLinks}
+                footerLinks={hasAccountMenu
+                  ? sidebarFooterLinks.filter(link => link.id !== 'nav:settings' && link.id !== 'nav:whats-new')
+                  : sidebarFooterLinks}
+                accountActions={hasAccountMenu ? {
+                  settings: () => handleSettingsClick(), settingsShortcut,
+                  announcements: handleWhatsNewClick, unread: hasUnseenReleaseNotes,
+                } : undefined}
                 getItemProps={getSidebarItemProps}
                 focusedItemId={focusedSidebarItemId}
                 onNewSession={(openInNewWindow) => handleNewChat(openInNewWindow)}
@@ -2998,6 +3014,7 @@ function AppShellContent({
 
       {/* Asks to update rtk when Token Optimization is on but the installed rtk corrupts output */}
       <RtkUpdatePrompt workspaceId={activeWorkspaceId} />
+      </AccountInSidebar.Provider>
     </AppShellProvider>
   )
 }

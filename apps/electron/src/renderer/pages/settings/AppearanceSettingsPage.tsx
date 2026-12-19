@@ -6,6 +6,8 @@
  */
 
 import { markLanguageUserPicked } from '@molink/oem/i18n' // OEM
+// MoLink OEM: keep the three modes visible. Remove this disclosure to show all upstream presets inline.
+import { AdvancedColors } from '@/oem/AccountShortcuts'
 import { useState, useEffect, useMemo, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
@@ -344,11 +346,12 @@ export default function AppearanceSettingsPage() {
           options={[
             { value: 'light', label: t("settings.appearance.light"), icon: <Sun /> },
             { value: 'dark', label: t("settings.appearance.dark"), icon: <Moon /> },
-            { value: 'system', label: t("settings.appearance.system"), icon: <Monitor /> },
+            { value: 'system', label: t("molink.menu.system"), icon: <Monitor /> },
           ]}
         />
       </SettingsSection>
 
+      <AdvancedColors>
       {/* Color theme: tiles with live swatches in the active mode */}
       <SettingsSection title={t("settings.appearance.colorTheme")}>
         <ThemeGrid
@@ -429,6 +432,7 @@ export default function AppearanceSettingsPage() {
         </SettingsSection>
       )}
 
+      </AdvancedColors>
       {/* Interface */}
       <SettingsSection title={t("settings.appearance.interface")}>
         <SettingsCard>

@@ -10,7 +10,7 @@ upstream code so an upgrade is a merge plus a checklist, not archaeology.
   - `packages/molink-oem/` (`@molink/oem`): brand constants, relay client, login, account
     service, i18n fix, image source definitions. Unit tests: `bun test packages/molink-oem/src`.
   - `packages/server-core/src/oem/`: RPC handlers and the built-in image source wiring.
-  - `apps/electron/src/renderer/oem/`: login step, balance chip, group menu, logo.
+  - `apps/electron/src/renderer/oem/`: login step, account menu, balance chip, group menu, logo.
   - `apps/electron/resources/oem/`: logo, `mcp/molink-image/server.mjs` (image MCP server).
   - `oem/scripts/rebrand.ts`: the scripted rebrand pass.
   - `oem/windows-startup/`: standalone Windows launcher and recovery tests. See [build and test instructions](oem/windows-startup/README.md).
@@ -93,8 +93,8 @@ Every renderer→server RPC times out after 30 s (`REQUEST_TIMEOUT_MS`), but bro
 | File | Change |
 |---|---|
 | `packages/server-core/src/handlers/rpc/system.ts` | `releaseNotes.GET` / `GET_LATEST_VERSION` return MoLink website announcements (`/api/status` `announcements`, via `server-core/src/oem/molink-announcements.ts`, cached offline); bundled Craft notes only when there is neither network nor cache |
-| `apps/electron/src/renderer/components/app-shell/AppShell.tsx` | megaphone icon; unread check also every 30 min |
-| `packages/molink-oem/src/i18n.ts` | overrides upstream `sidebar.whatsNew` → 公告 / Announcements (no locale JSON change) |
+| `apps/electron/src/renderer/components/app-shell/AppShell.tsx` | Pass existing settings, hotkey and announcement actions to the account row. Keep the unread check every 30 minutes. Restore footer links and their keyboard stops on removal, drop the account visibility provider. |
+| `packages/molink-oem/src/i18n.ts` | Chinese and English account menu, announcement and sign-out strings. |
 
 ### Language (Windows zh-CN picked Japanese)
 Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
@@ -104,7 +104,7 @@ Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
 |---|---|
 | `packages/shared/src/i18n/setupI18n.ts` | `fallbackLng: 'zh-Hans'`, detection order `['localStorage']` only, MoLink strings via `addResourceBundle` |
 | `apps/electron/src/renderer/main.tsx` | `repairCachedLanguage()` before i18n init (clears a cached non-zh value once) |
-| `apps/electron/src/renderer/pages/settings/AppearanceSettingsPage.tsx` | `markLanguageUserPicked()` so the repair never overrides a real choice |
+| `apps/electron/src/renderer/pages/settings/AppearanceSettingsPage.tsx` | Preserve `markLanguageUserPicked()` and the existing light, dark and system modes. Unwrap `AdvancedColors` to restore inline presets and workspace overrides. |
 
 ### MoLink account RPC
 | File | Change |
@@ -126,8 +126,8 @@ Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
 | `apps/electron/src/renderer/components/app-shell/input/model-picker-helpers.ts` (+ test) | "MoLink 分组" bucket first; backend bucket renamed "Other" |
 | `apps/electron/src/renderer/components/app-shell/input/ComposerModelMenu.tsx` | appends `MolinkGroupMenuSection`; no `ANTHROPIC_MODELS` fallback for MoLink |
 | `apps/electron/src/renderer/components/app-shell/input/useModelPickerState.ts` | counts unconnected groups; no Claude fallback for MoLink |
-| `apps/electron/src/renderer/components/app-shell/input/FreeFormInput.tsx` | `MolinkBalanceChip` |
-| `apps/electron/src/renderer/components/app-shell/SidebarPane.tsx` | Pin `MolinkAccountRow` beneath the footer links using the composer's shared status store. |
+| `apps/electron/src/renderer/components/app-shell/input/FreeFormInput.tsx` | `MolinkBalanceChip` uses the shared store and hides when the account row is visible. |
+| `apps/electron/src/renderer/components/app-shell/SidebarPane.tsx` | Pin `MolinkAccountRow` and forward keyboard props. The OEM menu contains account actions, announcements, language, theme and settings. Remove the row and `accountActions` with the AppShell integration. |
 | `apps/electron/src/renderer/index.css` | Include renderer OEM components in the Tailwind scan. |
 | `packages/shared/src/config/llm-connections.ts` | `findSmallModel` → `pickMiniModel` for MoLink connections |
 

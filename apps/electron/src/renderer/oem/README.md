@@ -3,13 +3,21 @@
 The sidebar account row, composer balance and model picker use one window-local
 `molink-store.ts` and the existing MoLink RPC. The login step and sidebar share
 `molink-login.ts` for browser approval. Only the server owns credentials.
-`SidebarPane.tsx` mounts the pinned row, and `FreeFormInput.tsx` keeps the compact
-composer entry. Use the existing popover, theme tokens and @molink/oem strings.
+`AppShell.tsx` passes the existing settings and announcement actions through
+`SidebarPane.tsx` and registers the pinned account button for keyboard navigation.
+Clients without the account RPC keep the original footer. `AccountInSidebar`
+hides the composer balance only while the account row is visible.
+`AccountShortcuts.tsx` uses ThemeContext for dark, light and system mode and
+marks explicit language choices before syncing them. Appearance settings put
+existing palettes and workspace overrides behind Advanced colors.
+Use the existing popover, theme tokens and @molink/oem strings.
 Preserve keyboard navigation and keep private credentials out of rendered content.
 
 Run `bun test ./apps/electron/src/renderer/oem` and `bun run typecheck:electron`
 from the repository root. Check narrow windows, both themes, low balance, signed-out,
-expired and offline accounts. Update this file when changing entry points or RPC usage.
+expired and offline accounts. Check that the language and theme pickers fit a
+narrow window, the unread dot opens announcements, and cancelling sign-out keeps
+group connections. Update this file when changing entry points or RPC usage.
 
 On Windows, `App.tsx` mounts `TraySync` for a ready workspace. It projects the
 existing Jotai session and task state, current language and formatted balance

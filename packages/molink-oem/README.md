@@ -5,6 +5,8 @@ authorization and login coordination, image sources and announcements through
 the subpaths in package.json. Keep these modules independent of Electron and Craft.
 Server adapters in packages/server-core/src/oem own credential storage and RPC.
 The renderer uses the shared translations and the public profile returned by RPC.
+Keep the account shortcuts, sign-out warning and appearance labels in the
+Chinese and English bundles in `src/i18n.ts`. The renderer owns menu behavior.
 
 Run `bun test ./packages/molink-oem/src` at the repository root. Keep the
 package exports, this document and OEM_PATCHES.md aligned when changing boundaries.
