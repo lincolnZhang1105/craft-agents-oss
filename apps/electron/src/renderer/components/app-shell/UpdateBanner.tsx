@@ -25,6 +25,9 @@ export function UpdateBanner({
   const { t } = useTranslation()
   const version = info.latestVersion ?? ''
   const downloading = info.downloadState === 'downloading'
+  // MoLink OEM: announce a failed download until the scheduler retries.
+  // Remove this branch with main-process retries.
+  const failed = info.downloadState === 'error'
   const ready = info.downloadState === 'ready'
 
   return (
@@ -37,7 +40,7 @@ export function UpdateBanner({
               ? t('molink.update.downloading', { version, percent: info.downloadProgress })
               : ready
                 ? t('molink.update.ready', { version })
-                : t('molink.update.available', { version })}
+                : t(failed ? 'molink.update.failed' : 'molink.update.available', { version })}
           </p>
         </div>
         {ready && (

@@ -1,0 +1,10 @@
+# MoLink Workbench service and shared resources
+
+The package exports brand and locale constants, relay/account clients, browser
+authorization and login coordination, image sources and announcements through
+the subpaths in package.json. Keep these modules independent of Electron and Craft.
+Server adapters in packages/server-core/src/oem own credential storage and RPC.
+The renderer uses the shared translations and the public profile returned by RPC.
+
+Run `bun test ./packages/molink-oem/src` at the repository root. Keep the
+package exports, this document and OEM_PATCHES.md aligned when changing boundaries.

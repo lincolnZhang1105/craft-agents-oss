@@ -16,7 +16,8 @@
 
 import { autoUpdater } from 'electron-updater'
 import { UPDATE_FEED_URL } from '@molink/oem/brand' // OEM
-import { app, BrowserWindow } from 'electron'
+import { app, BrowserWindow, powerMonitor } from 'electron'
+import { createUpdateSchedule } from './oem/update-schedule'
 import { platform } from 'os'
 import * as path from 'path'
 import * as fs from 'fs'
@@ -65,6 +66,26 @@ let updateInfo: UpdateInfo = {
 }
 
 let eventSink: EventSink | null = null
+
+// MoLink OEM: one packaged-app timer, including retries after an asynchronous
+// download fails. Remove these lifecycle hooks and the broadcast bridge to
+// restore launch-only checks. The updater owns downloads and installation.
+let schedule: ReturnType<typeof createUpdateSchedule> | undefined
+let pendingCheck: Promise<UpdateInfo> | undefined
+
+function monitorUpdates(): void {
+  if (schedule || !app.isPackaged) return
+  const monitor = createUpdateSchedule(() => checkForUpdates())
+  schedule = monitor
+  powerMonitor.on('suspend', monitor.suspend)
+  powerMonitor.on('resume', monitor.resume)
+  app.once('will-quit', () => {
+    monitor.dispose()
+    powerMonitor.removeListener('suspend', monitor.suspend)
+    powerMonitor.removeListener('resume', monitor.resume)
+    schedule = undefined
+  })
+}
 
 // Flag to indicate update is in progress — used to prevent force exit during quitAndInstall
 let __isUpdating = false
@@ -139,6 +160,7 @@ export function getUpdateInfo(): UpdateInfo {
  * Creates a snapshot to avoid race conditions during broadcast.
  */
 function broadcastUpdateInfo(): void {
+  schedule?.changed(updateInfo.downloadState)
   if (!eventSink) return
 
   const snapshot = { ...updateInfo }
@@ -182,6 +204,16 @@ autoUpdater.on('checking-for-update', () => {
 
 autoUpdater.on('update-available', (info) => {
   autoUpdateLog.info(`Update available: ${updateInfo.currentVersion} → ${info.version}`)
+
+  // MoLink OEM: a previous or partial Windows installer is not an update.
+  // Only update-downloaded confirms the new package passed validation.
+  updateInfo = { ...updateInfo, error: undefined }
+  if (IS_WINDOWS) {
+    updateInfo = { ...updateInfo, available: true, latestVersion: info.version,
+      downloadState: 'downloading', downloadProgress: 0 }
+    broadcastUpdateInfo()
+    return
+  }
 
   // First, check electron-updater's internal state (most reliable)
   const internalState = checkElectronUpdaterState()
@@ -230,6 +262,8 @@ autoUpdater.on('update-not-available', (info) => {
     ...updateInfo,
     available: false,
     latestVersion: info.version,
+    error: undefined,
+    downloadProgress: 0,
     downloadState: 'idle',
   }
   broadcastUpdateInfo()
@@ -258,7 +292,7 @@ autoUpdater.on('update-downloaded', async (info) => {
   rebuildMenu()
 })
 
-autoUpdater.on('error', (error) => {
+function reportUpdateError(error: Error): void {
   autoUpdateLog.error('electron-updater error', error)
 
   updateInfo = {
@@ -267,7 +301,8 @@ autoUpdater.on('error', (error) => {
     error: error.message,
   }
   broadcastUpdateInfo()
-})
+}
+autoUpdater.on('error', reportUpdateError)
 
 // ─── Exported API ─────────────────────────────────────────────────────────────
 
@@ -362,7 +397,18 @@ function checkForExistingDownload(): { exists: boolean; version?: string } {
  *
  * @param options.autoDownload - If false, only checks without downloading (for manual "Check Now")
  */
-export async function checkForUpdates(options: CheckOptions = {}): Promise<UpdateInfo> {
+export function checkForUpdates(options: CheckOptions = {}): Promise<UpdateInfo> {
+  // MoLink OEM: coalesce launch, resume, timer and menu requests. Never start a
+  // second download or discard a ready installer. Restore a direct check to detach.
+  if (pendingCheck) return pendingCheck
+  if (isUpdating() || ['downloading', 'ready', 'installing'].includes(updateInfo.downloadState)) {
+    return Promise.resolve(getUpdateInfo())
+  }
+  pendingCheck = performUpdateCheck(options).finally(() => { pendingCheck = undefined })
+  return pendingCheck
+}
+
+async function performUpdateCheck(options: CheckOptions): Promise<UpdateInfo> {
   const { autoDownload = true } = options
 
   // Temporarily override autoDownload for this check if needed
@@ -373,10 +419,17 @@ export async function checkForUpdates(options: CheckOptions = {}): Promise<Updat
   try {
     // Check for updates - this returns a promise that resolves with the check result
     const result = await autoUpdater.checkForUpdates()
+    // The check resolves before its download. Electron also emits 'error' for
+    // most failures, so handle cancellation without scheduling the error twice.
+    void result?.downloadPromise?.catch((error: unknown) => {
+      if (updateInfo.downloadState === 'downloading') {
+        reportUpdateError(error instanceof Error ? error : new Error(String(error)))
+      }
+    })
 
     // If update is available and was already downloaded, the update-downloaded event
     // should fire. Wait a moment for events to settle before returning.
-    if (result?.updateInfo) {
+    if (!IS_WINDOWS && result?.updateInfo) {
       // Give electron-updater time to fire update-downloaded if file exists
       await new Promise(resolve => setTimeout(resolve, 500))
 
@@ -395,11 +448,8 @@ export async function checkForUpdates(options: CheckOptions = {}): Promise<Updat
       }
     }
   } catch (error) {
-    autoUpdateLog.error('Update check failed', error)
-    updateInfo = {
-      ...updateInfo,
-      downloadState: 'error',
-      error: error instanceof Error ? error.message : 'Check failed',
+    if (updateInfo.downloadState !== 'error') {
+      reportUpdateError(error instanceof Error ? error : new Error('Check failed'))
     }
   } finally {
     // Restore previous autoDownload setting
@@ -497,6 +547,7 @@ export interface UpdateOnLaunchResult {
  * - Auto-downloads if update available
  */
 export async function checkForUpdatesOnLaunch(): Promise<UpdateOnLaunchResult> {
+  monitorUpdates()
   autoUpdateLog.info('Checking for updates on launch...')
 
   const info = await checkForUpdates({ autoDownload: true })

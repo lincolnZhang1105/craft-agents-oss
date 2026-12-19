@@ -14,6 +14,8 @@ import {
 import { ContextMenuProvider } from "@/components/ui/menu-context"
 import { HotkeyKeycaps } from "@/components/ui/hotkey-keycaps"
 import { SidebarMenu } from "./SidebarMenu"
+// MoLink OEM: keep account status outside scrolling navigation. Remove this import and footer row to detach.
+import { MolinkAccountRow } from "@/oem/MolinkAccountRow"
 import { LeftSidebar, type SidebarItem } from "./LeftSidebar"
 
 interface SidebarPaneProps {
@@ -106,6 +108,7 @@ export function SidebarPane({
             />
           </div>
         )}
+        <MolinkAccountRow />
       </div>
     </div>
   )

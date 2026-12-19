@@ -126,7 +126,11 @@ export function useUpdateChecker(): UseUpdateCheckerResult {
       const info = await window.electronAPI.checkForUpdates()
       setUpdateInfo(info)
 
-      if (!info.available) {
+      // MoLink OEM: avoid reporting a failed manual check as up-to-date.
+      // Drop this guard if the main process starts rejecting failed checks.
+      if (info.downloadState === 'error') {
+        toast.error(t('toast.failedToCheckUpdates'))
+      } else if (!info.available) {
         toast.success(t('toast.upToDate'), {
           description: t('toast.versionIsLatest', { version: info.currentVersion }),
           duration: 3000,

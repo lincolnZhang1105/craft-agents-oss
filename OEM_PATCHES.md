@@ -55,7 +55,8 @@ URLs (attribution stays).
 | `apps/electron/electron-builder.yml` (win `files`) + `apps/electron/scripts/afterPack.cjs` | installer slimming: `!vendor/**/*` stops a second PortableGit/Bun copy in `resources/app/vendor`; afterPack (win32) deletes the leftover `resources/app/vendor` when `resources/vendor/bun/bun.exe` exists. 0.16.5: 508 MB → 370 MB |
 | `apps/electron/scripts/build-win.ps1` | also builds and copies the Pi agent server bundle into `resources/pi-agent-server` (MoLink groups run on the Pi backend; without it every send threw "piServerPath not configured" — the Windows script builds main via esbuild and skipped `buildSubprocessServers`/`copyPiAgentServer` from `scripts/build/common.ts`). 0.16.3–0.16.6 affected |
 | `apps/electron/scripts/build-win.ps1` | also downloads uv 0.10.6 (checksum verified, same version as `scripts/build/common.ts`) into `resources/bin/win32-x64/uv.exe`. The document-tool wrappers (`pdf-tool`, `docx-tool`, `pptx-tool`, `xlsx-tool`, `markitdown`, `img-tool`) run `"%CRAFT_UV%" run --python 3.12 …` and fall back to bare `uv` on PATH, which a Windows user does not have, so reading a PDF failed. 0.16.3–0.16.7 affected. First use downloads the Python deps (~20 MB) into the user's own cache and needs network |
-| `apps/electron/src/main/auto-update.ts` | `autoUpdater.setFeedURL(UPDATE_FEED_URL)` at runtime, so no feed file can point back at Craft. About reports the installed app version used by the updater, independent of the shared package version. |
+| `apps/electron/src/main/auto-update.ts` | `autoUpdater.setFeedURL(UPDATE_FEED_URL)` at runtime, so no feed file can point back at Craft. About reports the installed app version used by the updater, independent of the shared package version. The packaged app binds the single timer in `src/main/oem/update-schedule.ts` to suspend, resume, quit and updater state. Keep the Windows ready state gated on the verified download event. |
+| `apps/electron/src/renderer/components/app-shell/UpdateBanner.tsx` and `hooks/useUpdateChecker.ts` | Announce automatic download retries and report errors on a manual check. |
 | `apps/electron/resources/icon.{ico,icns,png}`, `source.png`, `src/renderer/oem/molink-logo.png` | MoLink icon from the site's 768 px logo (`getmolinkapi.com/assets/molink-logo.png`): rounded tile cropped out, upscaled to 1024 px; Windows/PNG full-bleed, icns on Apple's 824/1024 grid. `resources/Assets.car` (Craft's macOS 26 Liquid Glass icon) deleted, so `afterPack.cjs` skips it and macOS uses `icon.icns`; to get Liquid Glass back, build a MoLink `icon.icon` and compile it with `actool` on a Mac |
 
 ### Login vs the 30 s RPC timeout
@@ -104,6 +105,8 @@ Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
 | `apps/electron/src/renderer/components/app-shell/input/ComposerModelMenu.tsx` | appends `MolinkGroupMenuSection`; no `ANTHROPIC_MODELS` fallback for MoLink |
 | `apps/electron/src/renderer/components/app-shell/input/useModelPickerState.ts` | counts unconnected groups; no Claude fallback for MoLink |
 | `apps/electron/src/renderer/components/app-shell/input/FreeFormInput.tsx` | `MolinkBalanceChip` |
+| `apps/electron/src/renderer/components/app-shell/SidebarPane.tsx` | Pin `MolinkAccountRow` beneath the footer links using the composer's shared status store. |
+| `apps/electron/src/renderer/index.css` | Include renderer OEM components in the Tailwind scan. |
 | `packages/shared/src/config/llm-connections.ts` | `findSmallModel` → `pickMiniModel` for MoLink connections |
 
 ### Built-in image generation (MCP source `molink-image`)

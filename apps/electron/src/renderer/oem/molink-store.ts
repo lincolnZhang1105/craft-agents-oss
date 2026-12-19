@@ -1,5 +1,5 @@
 /**
- * MoLink state shared by the composer (OEM): account status (balance, groups)
+ * MoLink state shared by the sidebar and composer (OEM): account status (balance, groups)
  * fetched from the server, refreshed on focus, on connection changes and on a
  * timer. One store for every composer in the window.
  */
@@ -21,19 +21,33 @@ export async function refreshMolinkStatus(force = false): Promise<MolinkStatus |
   if (!window.electronAPI?.molinkGetStatus) return null
   if (!force && inflight) return inflight
   if (!force && Date.now() - lastFetch < 5_000 && current) return current
-  inflight = window.electronAPI
+  // Forced refreshes after login supersede older requests.
+  const request: Promise<MolinkStatus | null> = window.electronAPI
     .molinkGetStatus()
     .then((status) => {
+      if (request !== inflight) return current
       current = status
       lastFetch = Date.now()
       emit()
       return status
     })
-    .catch(() => current)
-    .finally(() => {
-      inflight = null
+    .catch(() => {
+      if (request !== inflight) return current
+      // A transport failure must not leave a stale balance marked as live.
+      current = {
+        signedIn: current?.signedIn ?? false,
+        profile: current?.profile ?? null,
+        groups: [], account: null, error: 'unavailable',
+        needsSignIn: current?.needsSignIn,
+      }
+      emit()
+      return current
     })
-  return inflight
+    .finally(() => {
+      if (request === inflight) inflight = null
+    })
+  inflight = request
+  return request
 }
 
 let started = false

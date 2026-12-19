@@ -4,7 +4,11 @@ This file accumulates release notes for the next unreleased version. PRs that ad
 
 ## Features
 
+- **MoLink account** — See your sign-in status and available balance at the bottom of the sidebar. Open the row to view groups, refresh your account, sign in again or top up.
+
 ## Improvements
+
+- **Update reminders** — Workbench checks for updates every 30 minutes and after waking up. Failed checks and downloads are retried automatically.
 
 ## Bug Fixes
 
