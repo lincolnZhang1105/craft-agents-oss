@@ -4,7 +4,7 @@ MoLink Workbench is Craft Agents (github.com/craft-ai-agents/craft-agents-oss, A
 rebranded for the MoLink relay (https://getmolinkapi.com). This file lists every change to
 upstream code so an upgrade is a merge plus a checklist, not archaeology.
 
-- Base: upstream `v0.16.3` (`4c7a8ea3`). Branch: `molink`. Remote `upstream` is pull-only;
+- Base: upstream `v0.16.5` (`cfe64f49`). Branch: `molink`. Remote `upstream` is pull-only;
   **nothing is pushed anywhere** (see "Upgrading").
 - Our own code lives outside upstream files:
   - `packages/molink-oem/` (`@molink/oem`): brand constants, relay client, login, account

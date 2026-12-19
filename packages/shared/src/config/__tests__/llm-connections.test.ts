@@ -12,6 +12,7 @@ import {
   normalizeBedrockModelId,
   deriveBedrockRegionPrefix,
   getMiniModel,
+  preferredModelRank,
   sortPiModelsByPreference,
 } from '../llm-connections'
 import { ANTHROPIC_MODELS, getModelDisplayName, getModelContextWindow, getModelShortName, isClaudeModel, normalizeDeprecatedModelId } from '../models'
@@ -104,6 +105,17 @@ describe('getDefaultModelForConnection', () => {
     }
   })
 
+  // craft-agents-oss#1191: the Google default was gemini-2.5-flash, shut down on 2026-12-01,
+  // so the setup test failed with "Model not found".
+  it('Google AI Studio starts on a current Gemini model and never lists the shut-down 2.5 Flash/Pro', () => {
+    const ids = getDefaultModelsForConnection('pi', 'google').map(m => typeof m === 'string' ? m : m.id)
+    expect(getDefaultModelForConnection('pi', 'google')).toBe('pi/gemini-4-hydrogen')
+    expect(ids.slice(0, 3)).toEqual(['pi/gemini-4-hydrogen', 'pi/gemini-4-carbon', 'pi/gemini-4-neon'])
+    expect(ids).not.toContain('pi/gemini-2.5-flash')
+    expect(ids).not.toContain('pi/gemini-2.5-pro')
+    expect(getMiniModel({ providerType: 'pi', piAuthProvider: 'google', models: ids })).toBe('pi/gemini-3.5-flash-lite')
+  })
+
   it('Pi openai default is in its own model list', () => {
     const defaultModel = getDefaultModelForConnection('pi', 'openai')
     const models = getDefaultModelsForConnection('pi', 'openai')
@@ -111,12 +123,37 @@ describe('getDefaultModelForConnection', () => {
     expect(modelIds).toContain(defaultModel)
   })
 
-  it('Pi openai and openai-codex default to GPT-6.2 Astra, then GPT-6.2 Sol and the previous generation', () => {
-    for (const provider of ['openai', 'openai-codex'] as const) {
-      const ids = getDefaultModelsForConnection('pi', provider).map(m => typeof m === 'string' ? m : m.id)
-      expect(ids.slice(0, 8)).toEqual(['pi/gpt-6.2-astra', 'pi/gpt-6.2-sol', 'pi/gpt-6-astra', 'pi/gpt-6.1-sol', 'pi/gpt-6.1-terra', 'pi/gpt-6-sol', 'pi/gpt-6-luna', 'pi/gpt-5.6-sol'])
-      expect(getDefaultModelForConnection('pi', provider)).toBe('pi/gpt-6.2-astra')
+  it('Pi openai defaults to GPT-6.3 Astra, then GPT-6.2 Sol and the previous generation', () => {
+    const ids = getDefaultModelsForConnection('pi', 'openai').map(m => typeof m === 'string' ? m : m.id)
+    expect(ids.slice(0, 8)).toEqual(['pi/gpt-6.3-astra', 'pi/gpt-6.2-sol', 'pi/gpt-6.2-astra', 'pi/gpt-6-astra', 'pi/gpt-6.1-sol', 'pi/gpt-6.1-terra', 'pi/gpt-6-sol', 'pi/gpt-6-luna'])
+    expect(getDefaultModelForConnection('pi', 'openai')).toBe('pi/gpt-6.3-astra')
+  })
+
+  // Pi 1.10 lists GPT-6.3 Astra for ChatGPT accounts, but the ChatGPT backend refuses it
+  // ("not supported when using Codex with a ChatGPT account", live, 2026-12-16).
+  it('Pi openai-codex stays on GPT-6.2 Astra and lists GPT-6.3 Astra last', () => {
+    const ids = getDefaultModelsForConnection('pi', 'openai-codex').map(m => typeof m === 'string' ? m : m.id)
+    expect(ids.slice(0, 7)).toEqual(['pi/gpt-6.2-astra', 'pi/gpt-6.2-sol', 'pi/gpt-6-astra', 'pi/gpt-6.1-sol', 'pi/gpt-6.1-terra', 'pi/gpt-6-sol', 'pi/gpt-6-luna'])
+    expect(getDefaultModelForConnection('pi', 'openai-codex')).toBe('pi/gpt-6.2-astra')
+    expect(ids.at(-1)).toBe('pi/gpt-6.3-astra')
+  })
+
+  // Pi 1.10 lists `gpt-6.2-astra-healthcare` and friends for OpenAI API keys. Any `{id}-*`
+  // used to take the rank of `{id}`, which put them (and gpt-5-pro, gpt-4o-mini, …) among
+  // the current models at the top of the model menu.
+  it('ranks dated snapshots as their model, and other variants as different models', () => {
+    const openai = PI_PREFERRED_DEFAULTS.openai!
+    expect(preferredModelRank('pi/gpt-4o-2024-08-06', openai)).toBe(openai.indexOf('gpt-4o'))
+    expect(preferredModelRank('claude-haiku-4-5-20251001', PI_PREFERRED_DEFAULTS.anthropic!))
+      .toBe(PI_PREFERRED_DEFAULTS.anthropic!.indexOf('claude-haiku-4-5'))
+    expect(preferredModelRank('pi/us.anthropic.claude-haiku-4-5-20251001-v1:0', PI_PREFERRED_DEFAULTS['amazon-bedrock']!))
+      .toBe(PI_PREFERRED_DEFAULTS['amazon-bedrock']!.indexOf('claude-haiku-4-5'))
+    for (const variant of ['pi/gpt-6.2-astra-healthcare', 'pi/gpt-6-astra-healthcare', 'pi/gpt-5-pro', 'pi/gpt-5.5-pro', 'pi/gpt-4o-mini', 'pi/o3-pro']) {
+      expect({ variant, rank: preferredModelRank(variant, openai) }).toEqual({ variant, rank: -1 })
     }
+    const ids = getDefaultModelsForConnection('pi', 'openai').map(m => typeof m === 'string' ? m : m.id)
+    const lastPreferred = Math.max(...ids.map((id, i) => (preferredModelRank(id, openai) >= 0 ? i : -1)))
+    expect(ids.indexOf('pi/gpt-6.2-astra-healthcare')).toBeGreaterThan(lastPreferred)
   })
 
   // A catalog change can make every preferred id miss (Pi 1.6 dropped gpt-5-mini from
@@ -145,7 +182,7 @@ describe('getDefaultModelForConnection', () => {
     for (const provider of ['openai-eu', 'openai-us'] as const) {
       const models = getDefaultModelsForConnection('pi', provider)
       expect(models.map(m => typeof m === 'string' ? m : m.id)).toEqual(openAiIds)
-      expect(getDefaultModelForConnection('pi', provider)).toBe('pi/gpt-6.2-astra')
+      expect(getDefaultModelForConnection('pi', provider)).toBe('pi/gpt-6.3-astra')
       const connection = { slug: provider, name: provider, providerType: 'pi', authType: 'api_key', piAuthProvider: provider, models } as const
       expect(getMiniModel(connection as never)).toBe(getMiniModel({ ...connection, piAuthProvider: 'openai' } as never))
     }
@@ -640,7 +677,7 @@ describe('getMiniModel', () => {
   })
 
   it('keeps the keyword search (whole tokens: "gemini" is not "mini") for other providers and Anthropic connections', () => {
-    expect(getMiniModel({ providerType: 'pi', piAuthProvider: 'google', models: ['pi/gemini-2.5-pro', 'pi/gemini-2.5-flash'] })).toBe('pi/gemini-2.5-flash')
+    expect(getMiniModel({ providerType: 'pi', piAuthProvider: 'openrouter', models: ['pi/google/gemini-4-carbon', 'pi/google/gemini-3.8-flash'] })).toBe('pi/google/gemini-3.8-flash')
     expect(getMiniModel({ providerType: 'anthropic', models: ['claude-opus-5-5', 'claude-haiku-5-5', 'claude-haiku-4-5-20251001'] })).toBe('claude-haiku-5-5')
   })
 

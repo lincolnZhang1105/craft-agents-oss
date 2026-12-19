@@ -1,6 +1,6 @@
 {
   "name": "@molink/oem",
-  "version": "0.16.3",
+  "version": "0.16.5",
   "license": "Apache-2.0",
   "description": "MoLink OEM layer for Craft Agents: brand constants, MoLink relay client, login, groups and image tool",
   "type": "module",
