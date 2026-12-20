@@ -4,6 +4,8 @@ The package exports brand and locale constants, relay/account clients, browser
 authorization and login coordination, image sources and announcements through
 the subpaths in package.json. Keep these modules independent of Electron and Craft.
 Server adapters in packages/server-core/src/oem own credential storage and RPC.
+`workbenchMessages` brands only static locale entries before interpolation. Keep
+third-party source names, dynamic content and legal credits unchanged.
 The renderer uses the shared translations and the public profile returned by RPC.
 Keep the account shortcuts, sign-out warning and appearance labels in the
 Chinese and English bundles in `src/i18n.ts`. The renderer owns menu behavior.

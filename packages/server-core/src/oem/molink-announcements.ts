@@ -2,8 +2,8 @@
  * OEM: the "What's New" panel shows MoLink website announcements.
  *
  * Fetches GET /api/status on demand and caches the last good feed under the
- * config dir so the panel still opens offline. Falls back to Craft's bundled
- * release notes only when nothing has ever been fetched.
+ * config dir so the panel still opens offline. Without a cache, show an empty
+ * MoLink feed and no unread badge.
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
@@ -19,9 +19,6 @@ import type { FetchLike } from '@molink/oem/relay'
 export interface MolinkAnnouncementsDeps {
   fetchImpl?: FetchLike
   cachePath?: string
-  /** Craft's bundled notes, used only when there is neither network nor cache. */
-  fallbackMarkdown?: () => string
-  fallbackVersion?: () => string | undefined
 }
 
 // Resolved lazily: importing this module must not pin CONFIG_DIR.
@@ -62,12 +59,12 @@ async function loadFeed(deps: MolinkAnnouncementsDeps): Promise<MolinkAnnounceme
 
 export async function getMolinkAnnouncementsMarkdown(deps: MolinkAnnouncementsDeps = {}): Promise<string> {
   const feed = await loadFeed(deps)
-  if (!feed) return deps.fallbackMarkdown?.() ?? announcementsMarkdown({ enabled: true, items: [] })
+  if (!feed) return announcementsMarkdown({ enabled: true, items: [] })
   return announcementsMarkdown(feed)
 }
 
 export async function getMolinkAnnouncementsVersion(deps: MolinkAnnouncementsDeps = {}): Promise<string | undefined> {
   const feed = await loadFeed(deps)
-  if (!feed) return deps.fallbackVersion?.()
+  if (!feed) return undefined
   return announcementsVersion(feed)
 }

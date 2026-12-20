@@ -71,6 +71,25 @@ Function .onInit
     FileWrite $0 "wizard"
   ${EndIf}
   FileClose $0
+  ; Inspect the actual modeless update notice, never a simulated wizard.
+  FindWindow $1 "#32770" "MoLink Workbench"
+  ${If} $1 != 0
+    ; Banner text is a Static child. Verify the message, not just its title.
+    FindWindow $2 "Static" "" $1
+    StrCpy $3 ""
+    ${DoWhile} $2 != 0
+      System::Call 'user32::GetWindowTextW(p r2, w .r4, i 256)'
+      StrCpy $3 "$3$4"
+      FindWindow $2 "Static" "" $1 $2
+    ${Loop}
+    ${If} $3 == ""
+      SetErrorLevel 45
+      Quit
+    ${EndIf}
+  ${EndIf}
+  FileOpen $0 "$EXEDIR\notice.txt" w
+  FileWrite $0 "$1"
+  FileClose $0
   SetSilent silent
 FunctionEnd
 Section
@@ -84,6 +103,11 @@ Section
   StrCpy $newStartMenuLink "$EXEDIR\menu.lnk"
   StrCpy $launchLink "$newStartMenuLink"
   !insertmacro customInstall
+  FindWindow $1 "#32770" "MoLink Workbench"
+  ${If} $1 != 0
+    SetErrorLevel 44
+    Quit
+  ${EndIf}
   ${If} $launchLink != "$INSTDIR\MoLinkLauncher.exe"
     SetErrorLevel 42
   ${EndIf}
@@ -112,6 +136,9 @@ try {
         if ($run.ExitCode) { throw "$scenario failed, exit $($run.ExitCode) (43 = changed install path)" }
         $actual = [IO.File]::ReadAllText("$dir\mode.txt")
         if ($expected -ne $actual) { throw "$scenario expected $expected, got $actual" }
+        $notice = [IO.File]::ReadAllText("$dir\notice.txt") -ne '0'
+        $restart = $expected -eq 'silent' -and $flags.Contains('--force-run') -and $flags.Contains('--updated')
+        if ($notice -ne $restart) { throw "$scenario expected update notice: $restart, got $notice" }
         Write-Output "OK $scenario ($actual)"
     }
     Test-MoLinkInstallMode 'manual' '' 'wizard'
@@ -160,7 +187,7 @@ try {
     if ($run.ExitCode -ne 1) { throw "Unexpected missing-launcher result $($run.ExitCode)" }
     Write-Output "OK missing-launcher"
 } finally {
-    foreach ($path in ($links + @("$dir\fixture.nsi", "$dir\fixture.exe", "$dir\mode.txt", $main, $launcher))) {
+    foreach ($path in ($links + @("$dir\fixture.nsi", "$dir\fixture.exe", "$dir\mode.txt", "$dir\notice.txt", $main, $launcher))) {
         [IO.File]::Delete($path)
     }
     [IO.Directory]::Delete($app)

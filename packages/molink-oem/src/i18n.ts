@@ -12,7 +12,21 @@
  * MoLink policy: a language the user picked (cached in localStorage) wins;
  * otherwise the app opens in Simplified Chinese. The OS list is not consulted.
  */
-import { DEFAULT_UI_LANGUAGE } from './brand.ts'
+import { COMPANY_NAME, DEFAULT_UI_LANGUAGE, PRODUCT_NAME } from './brand.ts'
+
+/** Brand the bundled UI before interpolation. Never rewrite user, source or model text. */
+export function workbenchMessages(messages: Record<string, string>): Record<string, string> {
+  const result = { ...messages }
+  for (const [key, value] of Object.entries(messages)) {
+    if (!value.includes('Craft')) continue
+    const product = value.replaceAll('Craft Agents Backend', COMPANY_NAME).replace(/Craft Agents?/g, PRODUCT_NAME)
+    // Bare Craft also names an actual third-party workspace in source suggestions.
+    result[key] = key === 'menu.craftMenu' || key.startsWith('onboarding.reauth.')
+      ? product.replace(/\bCraft\b/g, COMPANY_NAME)
+      : product
+  }
+  return result
+}
 
 /** Maps any Chinese tag to the registry's Simplified/Traditional code. */
 export function normalizeChineseTag(tag: string): string {

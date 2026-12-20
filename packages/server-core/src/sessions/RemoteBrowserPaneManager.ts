@@ -1,3 +1,4 @@
+// MoLink OEM: product labels only. Restore upstream wording by dropping this file from oem/scripts/rebrand.ts.
 /**
  * RemoteBrowserPaneManager
  *
@@ -76,7 +77,7 @@ export class RemoteBrowserPaneManager implements IBrowserPaneManager {
       throw new CodedError(
         'BROWSER_NO_CAPABLE_CLIENT',
         'No connected desktop client supports browser tools for this session. ' +
-        'Open this workspace from the Craft Agent desktop app and try again.',
+        'Open this workspace from the MoLink Workbench desktop app and try again.',
       )
     }
     if (!this.rpcServer.hasClientCapability(clientId, CLIENT_BROWSER_INVOKE)) {

@@ -1,3 +1,7 @@
+// MoLink OEM: all shell, splash and onboarding marks share one asset.
+// Restore the upstream export below to detach the Workbench brand.
+export { MolinkMark as CraftAgentsSymbol } from '@/oem/MolinkMark'
+
 interface CraftAgentsSymbolProps {
   className?: string
 }
@@ -6,7 +10,7 @@ interface CraftAgentsSymbolProps {
  * Craft Agents "E" symbol - the small pixel art icon
  * Uses accent color from theme (currentColor from className)
  */
-export function CraftAgentsSymbol({ className }: CraftAgentsSymbolProps) {
+export function UpstreamCraftAgentsSymbol({ className }: CraftAgentsSymbolProps) {
   return (
     <svg
       viewBox="452 368 115 129"

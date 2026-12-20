@@ -172,16 +172,10 @@ export function registerSystemCoreHandlers(server: RpcServer, deps: HandlerDeps)
   })
 
   // Release notes
-  // OEM: "What's New" shows MoLink website announcements; bundled notes are the offline fallback.
-  server.handle(RPC_CHANNELS.releaseNotes.GET, async () => {
-    const { getCombinedReleaseNotes } = require('@craft-agent/shared/release-notes') as typeof import('@craft-agent/shared/release-notes')
-    return getMolinkAnnouncementsMarkdown({ fallbackMarkdown: getCombinedReleaseNotes })
-  })
-
-  server.handle(RPC_CHANNELS.releaseNotes.GET_LATEST_VERSION, async () => {
-    const { getLatestReleaseVersion } = require('@craft-agent/shared/release-notes') as typeof import('@craft-agent/shared/release-notes')
-    return getMolinkAnnouncementsVersion({ fallbackVersion: getLatestReleaseVersion })
-  })
+  // MoLink OEM: keep offline announcements on our feed. Restore the bundled
+  // release-notes handlers when detaching the Workbench announcements module.
+  server.handle(RPC_CHANNELS.releaseNotes.GET, async () => getMolinkAnnouncementsMarkdown())
+  server.handle(RPC_CHANNELS.releaseNotes.GET_LATEST_VERSION, async () => getMolinkAnnouncementsVersion())
 
   // Current branch of a directory: null outside a repo, on a detached HEAD, or without git.
   // Async: a slow git (large repo, cold disk) must not block the server.

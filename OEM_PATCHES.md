@@ -33,10 +33,11 @@ bun oem/scripts/rebrand.ts --check  # verify (CI-style, exits non-zero when work
 |---|---|---|
 | config dir | `.craft-agent` → `.molink-agent` | sources, tests, bundled docs |
 | deep link scheme | `craftagents://` → `molink-workbench://` | TS under `apps/*/src`, `packages/*/src` (not `molink-oem`) |
-| agent identity | how the agent names itself / the app | `packages/shared/src/prompts/system.ts` (keeps "based on Craft Agents" docs pointer) |
+| agent identity | how the agent names itself / the app | `packages/shared/src/prompts/system.ts` (links upstream reference material without changing the assistant identity) |
 | commit trailer | `Co-Authored-By: MoLink Workbench <noreply@getmolinkapi.com>` | `system.ts` + its test |
 | product names | user-visible "Craft Agents" strings | renderer pages/menus/notifications listed in the script |
-| backend label | "Craft Agents Backend" → "MoLink" | provider icons, AI settings, API key input, model picker |
+| backend label | "Craft Agents Backend" → "MoLink" | provider icons, AI settings, model picker, Pi and server connection setup |
+| recovery instructions | app name in static errors | agent errors, Pi and remote browser diagnostics |
 | mcp client name | `craft-agent` → `molink-workbench` | `packages/shared/src/mcp/client.ts` |
 
 Excluded on purpose: README, LICENSE, release notes, Dockerfile, install scripts, upstream docs
@@ -52,7 +53,7 @@ URLs (attribution stays).
 | `packages/session-tools-core/src/handlers/config-validate.ts` | `.molink-agent` literal |
 | `apps/electron/electron-builder.yml` | appId `com.getmolinkapi.workbench`, productName, copyright with attribution, generic publish URL `https://getmolinkapi.com/downloads/workbench`, artifact names, DMG title, NSIS zh_CN + shortcut names, PortableGit extraResource, signing/notarize notes |
 | `apps/electron/package.json` | package name, description, author, homepage and release version (kept in sync with `bun.lock`) |
-| `apps/electron/scripts/afterPack.cjs` + `apps/electron/resources/installer.nsh` | MoLink OEM Windows builds embed matching recovery data into `MoLinkLauncher.exe` before signing. NSIS migrates both shortcuts, the finish page and update relaunch to this launcher. To remove it, restore direct Electron targets and remove the build call together. |
+| `apps/electron/scripts/afterPack.cjs` + `apps/electron/resources/installer.nsh` | MoLink OEM Windows builds embed matching recovery data into `MoLinkLauncher.exe` before signing. NSIS shows a nonblocking notice only during explicit silent restarts. Keep the stock --force-run relaunch. NSIS migrates both shortcuts, the finish page and update relaunch to this launcher. To remove it, restore direct Electron targets and remove the build call together. |
 | `apps/electron/src/main/index.ts` | `app.setName('MoLink Workbench')`, Windows AppUserModelId; bundled Bun lookup also at `resources/vendor/bun` (Windows extraResource; upstream never found it); bundled Git Bash fallback |
 | `apps/electron/electron-builder.yml` (win `files`) + `apps/electron/scripts/afterPack.cjs` | installer slimming: `!vendor/**/*` stops a second PortableGit/Bun copy in `resources/app/vendor`; afterPack (win32) deletes the leftover `resources/app/vendor` when `resources/vendor/bun/bun.exe` exists. 0.16.5: 508 MB → 370 MB |
 | `apps/electron/scripts/build-win.ps1` | also builds and copies the Pi agent server bundle into `resources/pi-agent-server` (MoLink groups run on the Pi backend; without it every send threw "piServerPath not configured" — the Windows script builds main via esbuild and skipped `buildSubprocessServers`/`copyPiAgentServer` from `scripts/build/common.ts`). 0.16.3–0.16.6 affected |
@@ -95,7 +96,7 @@ Every renderer→server RPC times out after 30 s (`REQUEST_TIMEOUT_MS`), but bro
 ### Announcements (What's New → MoLink 公告)
 | File | Change |
 |---|---|
-| `packages/server-core/src/handlers/rpc/system.ts` | `releaseNotes.GET` / `GET_LATEST_VERSION` return MoLink website announcements (`/api/status` `announcements`, via `server-core/src/oem/molink-announcements.ts`, cached offline); bundled Craft notes only when there is neither network nor cache |
+| `packages/server-core/src/handlers/rpc/system.ts` | `releaseNotes.GET` / `GET_LATEST_VERSION` return MoLink website announcements (`/api/status` `announcements`, via `server-core/src/oem/molink-announcements.ts`, cached offline); empty feed on first offline use |
 | `apps/electron/src/renderer/components/app-shell/AppShell.tsx` | Pass existing settings, hotkey and announcement actions to the account row. Keep the unread check every 30 minutes. Restore footer links and their keyboard stops on removal, drop the account visibility provider. |
 | `packages/molink-oem/src/i18n.ts` | Chinese and English account menu, announcement and sign-out strings. |
 
@@ -105,7 +106,8 @@ Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
 
 | File | Change |
 |---|---|
-| `packages/shared/src/i18n/setupI18n.ts` | `fallbackLng: 'zh-Hans'`, detection order `['localStorage']` only, MoLink strings via `addResourceBundle` |
+| `packages/shared/src/i18n/setupI18n.ts` | `fallbackLng: 'zh-Hans'`, detection order `['localStorage']` only, MoLink strings via `addResourceBundle`. Brand bundled strings with `workbenchMessages` before interpolation. Test all locales with `bun test --isolate ./oem/scripts/branding.test.ts`. |
+| `CraftAgentsSymbol.tsx`, `AddWorkspaceStep_ConnectRemote.tsx`, `shared/src/auth/callback-page.ts` | Reuse the MoLink mark, localized remote workspace description and product name on OAuth return. Keep the original licenses and external source names. |
 | `apps/electron/src/renderer/main.tsx` | `repairCachedLanguage()` before i18n init (clears a cached non-zh value once) |
 | `apps/electron/src/renderer/pages/settings/AppearanceSettingsPage.tsx` | Preserve `markLanguageUserPicked()` and the existing light, dark and system modes. Unwrap `AdvancedColors` to restore inline presets and workspace overrides. |
 

@@ -13,16 +13,15 @@ const down: FetchLike = async () => { throw new Error('offline') }
 describe('MoLink announcements for What\'s New', () => {
   it('shows website announcements and caches them for offline use', async () => {
     const cachePath = join(mkdtempSync(join(tmpdir(), 'molink-ann-')), 'cache.json')
-    const fallbackMarkdown = () => 'BUNDLED'
-    expect(await getMolinkAnnouncementsMarkdown({ fetchImpl: ok, cachePath, fallbackMarkdown })).toContain('新模型上线')
-    const offline = await getMolinkAnnouncementsMarkdown({ fetchImpl: down, cachePath, fallbackMarkdown })
+    expect(await getMolinkAnnouncementsMarkdown({ fetchImpl: ok, cachePath })).toContain('新模型上线')
+    const offline = await getMolinkAnnouncementsMarkdown({ fetchImpl: down, cachePath })
     expect(offline).toContain('新模型上线')
     expect(await getMolinkAnnouncementsVersion({ fetchImpl: down, cachePath })).toStartWith('molink:3:')
   })
 
-  it('falls back to bundled release notes with neither network nor cache', async () => {
+  it('shows an empty MoLink feed on first offline launch, with no upstream badge', async () => {
     const cachePath = join(mkdtempSync(join(tmpdir(), 'molink-ann-')), 'cache.json')
-    expect(await getMolinkAnnouncementsMarkdown({ fetchImpl: down, cachePath, fallbackMarkdown: () => 'BUNDLED' })).toBe('BUNDLED')
-    expect(await getMolinkAnnouncementsVersion({ fetchImpl: down, cachePath, fallbackVersion: () => '0.16.3' })).toBe('0.16.3')
+    expect(await getMolinkAnnouncementsMarkdown({ fetchImpl: down, cachePath })).toContain('MoLink 公告')
+    expect(await getMolinkAnnouncementsVersion({ fetchImpl: down, cachePath })).toBeUndefined()
   })
 })

@@ -3,6 +3,7 @@
 ; directory. Leave manual installs and ordinary quit updates alone. Remove
 ; customInit to return mode selection to electron-builder.
 !macro customInit
+  Var /GLOBAL molinkUpdateNotice
   ${If} ${isUpdated}
   ${AndIf} ${isForceRun}
     SetSilent normal
@@ -16,6 +17,12 @@
       ${AndIf} $perUserInstallationFolder == ""
         SetSilent silent
       ${EndIf}
+    ${EndIf}
+    ; MoLink OEM: make the silent handoff visible until extraction completes.
+    ; Leave the only restart to electron-builder's --force-run handler.
+    ${If} ${Silent}
+      Banner::show /NOUNLOAD "MoLink Workbench" "正在更新，完成后将自动打开。请勿重复启动。"
+      StrCpy $molinkUpdateNotice "shown"
     ${EndIf}
   ${EndIf}
 !macroend
@@ -32,6 +39,9 @@
 !macroend
 
 !macro customInstall
+  ${If} $molinkUpdateNotice == "shown"
+    Banner::destroy
+  ${EndIf}
   ${IfNot} ${FileExists} "$INSTDIR\MoLinkLauncher.exe"
     MessageBox MB_OK|MB_ICONSTOP "MoLink Workbench 启动程序缺失，请重新下载安装包并安装。" /SD IDOK
     SetErrorLevel 1

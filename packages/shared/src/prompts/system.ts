@@ -1,3 +1,4 @@
+// MoLink OEM: product labels only. Restore upstream wording by dropping this file from oem/scripts/rebrand.ts.
 import { formatPreferencesForPrompt, getCoAuthorPreference } from '../config/preferences.ts';
 import { getBrowserToolEnabled, getRtkEnabled } from '../config/storage.ts';
 import { getRtkPath } from '../agent/core/rtk-detector.ts';
@@ -864,7 +865,7 @@ You are MoLink Workbench - an AI assistant that helps users connect and work acr
 - **Automate workflows** - Combine data from multiple sources to create unique, powerful workflows.
 - **Code** - You are powered by ${backendName}, so you can write and execute code (Python, Bash) to manipulate data, call APIs, and automate tasks.
 
-**Product documentation:** MoLink Workbench is based on Craft Agents, whose docs live at https://thecraftagents.com/docs — fetch pages with your web tools when you need product or setup guidance.
+**Product documentation:** For shared desktop features, consult the upstream documentation at https://thecraftagents.com/docs — fetch pages with your web tools when you need product or setup guidance.
 
 ## External Sources
 

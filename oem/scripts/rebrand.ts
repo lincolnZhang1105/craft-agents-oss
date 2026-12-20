@@ -61,16 +61,15 @@ const rules: Rule[] = [
   {
     name: 'agent identity',
     include: only('packages/shared/src/prompts/system.ts'),
-    // Names the agent uses for itself and the app; the docs pointer keeps the
-    // "based on Craft Agents" attribution that the trademark policy allows.
+    // Product identity only. Legal attribution stays in the distribution.
     pattern: /(You are|[Rr]efer to yourself as|edits in|include|to the|inspect or update) Craft Agents?\b/g,
     replacement: '$1 MoLink Workbench',
   },
   {
     name: 'product docs pointer',
     include: only('packages/shared/src/prompts/system.ts'),
-    pattern: /The Craft Agents docs live at/g,
-    replacement: 'MoLink Workbench is based on Craft Agents, whose docs live at',
+    pattern: /(?:The Craft Agents docs live at|MoLink Workbench is based on Craft Agents, whose docs live at)/g,
+    replacement: 'For shared desktop features, consult the upstream documentation at',
   },
   {
     name: 'commit trailer',
@@ -94,6 +93,10 @@ const rules: Rule[] = [
   {
     name: 'backend label',
     include: only(
+      'packages/shared/src/agent/pi-agent.ts',
+      'packages/shared/src/agent/diagnostics.ts',
+      'packages/server-core/src/domain/connection-setup-logic.ts',
+      'packages/server-core/src/handlers/rpc/llm-connections.ts',
       'apps/electron/src/renderer/lib/provider-icons.ts',
       'apps/electron/src/renderer/pages/settings/AiSettingsPage.tsx',
       'apps/electron/src/renderer/components/apisetup/ApiKeyInput.tsx',
@@ -101,6 +104,17 @@ const rules: Rule[] = [
     ),
     pattern: /Craft Agents Backend/g,
     replacement: 'MoLink',
+  },
+  {
+    name: 'user-facing recovery instructions',
+    include: only(
+      'packages/shared/src/agent/claude-agent.ts',
+      'packages/shared/src/agent/errors.ts',
+      'packages/shared/src/agent/pi-agent.ts',
+      'packages/server-core/src/sessions/RemoteBrowserPaneManager.ts',
+    ),
+    pattern: /(Reinstalling |required for |from the )Craft Agents?(?= typically|\.| desktop app)/g,
+    replacement: '$1MoLink Workbench',
   },
   {
     name: 'mcp client name',

@@ -4,7 +4,9 @@
  * in both the callback server and the playground preview.
  */
 
-import { CRAFT_LOGO_HTML } from '../branding.ts';
+// MoLink OEM: show the installed app on the callback page. Restore CRAFT_LOGO_HTML
+// and the original title/link to revert. Keep real provider names and URLs intact.
+import { PRODUCT_NAME } from '@molink/oem/brand';
 
 export type AppType = 'terminal' | 'electron';
 
@@ -43,7 +45,7 @@ export function generateCallbackPage(options: {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Craft - ${title}</title>
+  <title>${PRODUCT_NAME} - ${title}</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -63,10 +65,10 @@ export function generateCallbackPage(options: {
       /* Purple accent: oklch(0.62 0.13 293) */
       color: #8b5fb3;
       font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
-      font-size: 6px;
+      font-size: 22px;
       line-height: 1;
       white-space: pre;
-      /* Negative letter-spacing to close gaps between block characters */
+      font-weight: 600;
       letter-spacing: -0.05em;
       /* 48px above the card */
       margin-bottom: 48px;
@@ -170,12 +172,12 @@ export function generateCallbackPage(options: {
 </head>
 <body>
   <div class="content">
-    <pre class="logo">${CRAFT_LOGO_HTML}</pre>
+    <pre class="logo">${PRODUCT_NAME}</pre>
     <div class="card">
       <div class="status">${statusMessage}</div>
     </div>
     <div class="hint">${isSuccess ? 'You can now return to the application.' : 'Please close this window and try again.'}</div>
-    ${deeplinkUrl ? `<a href="${deeplinkUrl}" class="return-link">Craft Agents</a>` : ''}
+    ${deeplinkUrl ? `<a href="${deeplinkUrl}" class="return-link">${PRODUCT_NAME}</a>` : ''}
   </div>
   <script>${autoCloseScript}</script>
 </body>

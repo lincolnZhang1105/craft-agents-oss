@@ -1,3 +1,4 @@
+// MoLink OEM: product labels only. Restore upstream wording by dropping this file from oem/scripts/rebrand.ts.
 /**
  * Error diagnostics - runs quick checks to identify the specific cause
  * of a generic "process exited" error from the SDK.
@@ -136,7 +137,7 @@ function getProviderLabelFromType(providerType?: LlmProviderType, baseUrl?: stri
     switch (providerType) {
       case 'anthropic': return 'Anthropic';
       case 'pi':
-      case 'pi_compat': return 'Craft Agents Backend';
+      case 'pi_compat': return 'MoLink';
     }
   }
   // Fallback: derive from base URL or default

@@ -11,6 +11,9 @@ electron-updater passes `--updated /S --force-run` on Windows. The NSIS
 It uses the original directory selected by electron-builder after `initMultiUser`.
 A single matching user or machine installation with the app executable can
 continue silently. Missing, moved and conflicting registrations retain the wizard.
+A silent explicit restart shows a native NSIS Banner during extraction. Close it
+inside customInstall. The stock --force-run handler is the only owner of relaunch.
+Never start a second instance from the notice or use a fixed restart timeout.
 An ordinary automatic update on quit has no `--force-run` and stays closed.
 Recheck these flags and NSIS variables when updating electron-builder.
 
