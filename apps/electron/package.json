@@ -1,6 +1,6 @@
 {
   "name": "@molink/workbench-electron",
-  "version": "0.16.21",
+  "version": "0.16.22",
   "description": "MoLink Workbench desktop app (based on Craft Agents)",
   "main": "dist/main.cjs",
   "private": true,
