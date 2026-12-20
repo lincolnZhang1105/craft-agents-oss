@@ -90,9 +90,9 @@ describe('MolinkRelayClient', () => {
     expect((await client.getAccount()).balanceUsd).toBe(2.5)
   })
 
-  test('reuses the existing group key without creating a token', async () => {
+  test.each([clientTokenName('vip'), 'MoLink Workbench · vip'])('reuses %s without creating a token', async (keyName) => {
     const { client, calls } = fakeRelay({
-      'GET /api/token/': () => ({ body: { success: true, data: { items: [{ id: 9, name: clientTokenName('vip'), group: 'vip', status: 1 }], total: 1 } } }),
+      'GET /api/token/': () => ({ body: { success: true, data: { items: [{ id: 9, name: keyName, group: 'vip', status: 1 }], total: 1 } } }),
       'POST /api/token/9/key': () => ({ body: { success: true, data: { key: 'abc' } } }),
     })
     expect(await client.ensureGroupKey('vip')).toEqual({ tokenId: 9, key: 'sk-abc', created: false })
@@ -108,7 +108,7 @@ describe('MolinkRelayClient', () => {
     })
     expect(await client.ensureGroupKey('default')).toEqual({ tokenId: 12, key: 'sk-new', created: true })
     const create = calls.find((c) => c.method === 'POST' && c.url === '/api/token/')!
-    expect(create.body).toMatchObject({ name: 'MoLink Workbench · default', group: 'default', expired_time: -1, unlimited_quota: true })
+    expect(create.body).toMatchObject({ name: 'MoLink Agent · default', group: 'default', expired_time: -1, unlimited_quota: true })
   })
 
   test('surfaces 401 as an auth error', async () => {

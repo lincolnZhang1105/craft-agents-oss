@@ -80,7 +80,7 @@ done
 # Configuration
 BUN_VERSION="bun-v1.3.9"  # Pinned version for reproducible builds
 
-echo "=== Building MoLink Workbench DMG (${ARCH}) using electron-builder ===" # OEM
+echo "=== Building MoLink Agent DMG (${ARCH}) using electron-builder ===" # OEM
 if [ "$UPLOAD" = true ]; then
     echo "Will upload to S3 after build"
 fi

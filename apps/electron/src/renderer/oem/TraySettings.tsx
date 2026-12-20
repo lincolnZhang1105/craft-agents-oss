@@ -48,7 +48,7 @@ export function TraySettings() {
       />
       {settings.loginAvailable && <SettingsToggle
         label={zh ? '登录 Windows 时自动启动' : 'Start when I sign in to Windows'}
-        description={zh ? '登录后自动打开 MoLink Workbench。' : 'Open MoLink Workbench after signing in.'}
+        description={zh ? '登录后自动打开 MoLink Agent。' : 'Open MoLink Agent after signing in.'}
         disabled={saving}
         checked={settings.openAtLogin}
         onCheckedChange={change('openAtLogin')}

@@ -14,9 +14,9 @@ OutFile "fixture.exe"
 !addplugindir /x86-unicode "${TEST_PLUGINS}"
 !include "${TEST_STDUTILS}"
 !include "${TEST_INCLUDE}"
-!define APP_DESCRIPTION "MoLink Workbench"
+!define APP_DESCRIPTION "MoLink Agent"
 !define APP_ID "com.getmolinkapi.workbench"
-!define APP_EXECUTABLE_FILENAME "MoLink Workbench.exe"
+!define APP_EXECUTABLE_FILENAME "MoLink Agent.exe"
 !macro createMenuDirectory
 !macroend
 !macro _isNoDesktopShortcut _a _b _t _f
@@ -72,7 +72,7 @@ Function .onInit
   ${EndIf}
   FileClose $0
   ; Inspect the actual modeless update notice, never a simulated wizard.
-  FindWindow $1 "#32770" "MoLink Workbench"
+  FindWindow $1 "#32770" "MoLink Agent"
   ${If} $1 != 0
     ; Banner text is a Static child. Verify the message, not just its title.
     FindWindow $2 "Static" "" $1
@@ -98,12 +98,12 @@ Section
     Quit
   ${EndIf}
   SetOutPath $INSTDIR
-  StrCpy $appExe "$INSTDIR\MoLink Workbench.exe"
+  StrCpy $appExe "$INSTDIR\MoLink Agent.exe"
   StrCpy $newDesktopLink "$EXEDIR\desktop.lnk"
   StrCpy $newStartMenuLink "$EXEDIR\menu.lnk"
   StrCpy $launchLink "$newStartMenuLink"
   !insertmacro customInstall
-  FindWindow $1 "#32770" "MoLink Workbench"
+  FindWindow $1 "#32770" "MoLink Agent"
   ${If} $1 != 0
     SetErrorLevel 44
     Quit
@@ -117,7 +117,7 @@ SectionEnd
 $dir = Join-Path ([IO.Path]::GetTempPath()) ("molink-links-" + [guid]::NewGuid().ToString('N'))
 $app = Join-Path $dir 'Custom Folder'
 $links = @("$dir\desktop.lnk", "$dir\menu.lnk")
-$main = "$app\MoLink Workbench.exe"
+$main = "$app\MoLink Agent.exe"
 $launcher = "$app\MoLinkLauncher.exe"
 $null = New-Item -ItemType Directory -Path $app
 try {
@@ -150,6 +150,11 @@ try {
     Test-MoLinkInstallMode 'two installs' '--updated /S --force-run --ambiguous' 'wizard'
     Test-MoLinkInstallMode 'stale path' '--updated /S --force-run --moved' 'wizard'
     [IO.File]::Delete($main)
+    $legacy = "$app\MoLink Workbench.exe"
+    $null = New-Item -ItemType File -Path $legacy
+    Test-MoLinkInstallMode 'upgrade from Workbench' '--updated /S --force-run' 'silent'
+    Test-MoLinkInstallMode 'ambiguous Workbench install' '--updated /S --force-run --ambiguous' 'wizard'
+    Remove-Item -LiteralPath $legacy
     Test-MoLinkInstallMode 'missing app' '--updated --force-run' 'wizard'
     $null = New-Item -ItemType File -Path $main
     foreach ($scenario in 'fresh', 'upgrade', 'no-desktop') {

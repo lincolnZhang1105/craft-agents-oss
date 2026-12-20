@@ -63,19 +63,19 @@ const rules: Rule[] = [
     include: only('packages/shared/src/prompts/system.ts'),
     // Product identity only. Legal attribution stays in the distribution.
     pattern: /(You are|[Rr]efer to yourself as|edits in|include|to the|inspect or update) Craft Agents?\b/g,
-    replacement: '$1 MoLink Workbench',
+    replacement: '$1 MoLink Agent',
   },
   {
     name: 'product docs pointer',
     include: only('packages/shared/src/prompts/system.ts'),
-    pattern: /(?:The Craft Agents docs live at|MoLink Workbench is based on Craft Agents, whose docs live at)/g,
+    pattern: /(?:The Craft Agents docs live at|MoLink (?:Workbench|Agent) is based on Craft Agents, whose docs live at)/g,
     replacement: 'For shared desktop features, consult the upstream documentation at',
   },
   {
     name: 'commit trailer',
     include: only('packages/shared/src/prompts/system.ts', 'packages/shared/src/prompts/__tests__/system.test.ts'),
     pattern: /Co-Authored-By: Craft Agent <agents-noreply@craft\.do>/g,
-    replacement: 'Co-Authored-By: MoLink Workbench <noreply@getmolinkapi.com>',
+    replacement: 'Co-Authored-By: MoLink Agent <noreply@getmolinkapi.com>',
   },
   {
     name: 'user-visible product name',
@@ -88,7 +88,7 @@ const rules: Rule[] = [
       'apps/electron/src/renderer/components/icons/CraftAppIcon.tsx',
     ),
     pattern: /(['"`>])Craft Agents?(?=['"`<\s])/g,
-    replacement: '$1MoLink Workbench',
+    replacement: '$1MoLink Agent',
   },
   {
     name: 'backend label',
@@ -114,7 +114,7 @@ const rules: Rule[] = [
       'packages/server-core/src/sessions/RemoteBrowserPaneManager.ts',
     ),
     pattern: /(Reinstalling |required for |from the )Craft Agents?(?= typically|\.| desktop app)/g,
-    replacement: '$1MoLink Workbench',
+    replacement: '$1MoLink Agent',
   },
   {
     name: 'mcp client name',

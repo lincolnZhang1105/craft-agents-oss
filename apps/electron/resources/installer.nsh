@@ -7,7 +7,9 @@
   ${If} ${isUpdated}
   ${AndIf} ${isForceRun}
     SetSilent normal
+    ; Accept the old binary only inside the same registered, unambiguous install.
     ${If} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+    ${OrIf} ${FileExists} "$INSTDIR\MoLink Workbench.exe"
       ${If} $installMode == "CurrentUser"
       ${AndIf} $perUserInstallationFolder == "$INSTDIR"
       ${AndIf} $perMachineInstallationFolder == ""
@@ -21,7 +23,7 @@
     ; MoLink OEM: make the silent handoff visible until extraction completes.
     ; Leave the only restart to electron-builder's --force-run handler.
     ${If} ${Silent}
-      Banner::show /NOUNLOAD "MoLink Workbench" "正在更新，完成后将自动打开。请勿重复启动。"
+      Banner::show /NOUNLOAD "MoLink Agent" "正在更新，完成后将自动打开。请勿重复启动。"
       StrCpy $molinkUpdateNotice "shown"
     ${EndIf}
   ${EndIf}
@@ -43,7 +45,7 @@
     Banner::destroy
   ${EndIf}
   ${IfNot} ${FileExists} "$INSTDIR\MoLinkLauncher.exe"
-    MessageBox MB_OK|MB_ICONSTOP "MoLink Workbench 启动程序缺失，请重新下载安装包并安装。" /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "MoLink Agent 启动程序缺失，请重新下载安装包并安装。" /SD IDOK
     SetErrorLevel 1
     Abort
   ${EndIf}

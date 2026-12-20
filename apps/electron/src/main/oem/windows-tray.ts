@@ -93,7 +93,7 @@ export function installWindowsTray(windows: WindowManager, services: Services) {
       },
       { label: zh ? '设置' : 'Settings', enabled: !!win && status.has(win), click: () => open(win, { type: 'settings' }) },
       { type: 'separator' },
-      { label: zh ? '退出 MoLink Workbench' : 'Quit MoLink Workbench', click: () => app.quit() },
+      { label: zh ? '退出 MoLink Agent' : 'Quit MoLink Agent', click: () => app.quit() },
     ]
     tray!.popUpContextMenu(Menu.buildFromTemplate(items))
   }
@@ -102,7 +102,7 @@ export function installWindowsTray(windows: WindowManager, services: Services) {
   function refresh() {
     if (!tray || tray.isDestroyed()) return
     const count = tasks().reduce((n, task) => n + task.count, 0)
-    const tip = 'MoLink Workbench' + (count ? ' · ' + count + (chinese() ? ' 个任务运行中' : ' running') : '')
+    const tip = 'MoLink Agent' + (count ? ' · ' + count + (chinese() ? ' 个任务运行中' : ' running') : '')
     if (tip !== lastTip) tray.setToolTip(tip)
     if (!!count !== (lastCount > 0)) tray.setImage(count ? icons.busy : icons.idle)
     lastTip = tip
@@ -150,7 +150,7 @@ export function installWindowsTray(windows: WindowManager, services: Services) {
       if (hinted || !tray) return
       hinted = true
       try {
-        tray.displayBalloon({ title: 'MoLink Workbench', respectQuietTime: true, noSound: true,
+        tray.displayBalloon({ title: 'MoLink Agent', respectQuietTime: true, noSound: true,
           content: chinese() ? '工作台仍在后台运行。点击托盘图标恢复，右键可退出。' : 'Running in the background. Click the icon to restore or right-click to quit.' })
       } catch (err) { services.warn('Tray hint unavailable', err) }
     },

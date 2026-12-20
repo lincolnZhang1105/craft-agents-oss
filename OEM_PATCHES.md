@@ -1,6 +1,6 @@
-# OEM_PATCHES — MoLink Workbench
+# OEM_PATCHES — MoLink Agent
 
-MoLink Workbench is Craft Agents (github.com/craft-ai-agents/craft-agents-oss, Apache-2.0)
+MoLink Agent is Craft Agents (github.com/craft-ai-agents/craft-agents-oss, Apache-2.0)
 rebranded for the MoLink relay (https://getmolinkapi.com). This file lists every change to
 upstream code so an upgrade is a merge plus a checklist, not archaeology.
 
@@ -34,7 +34,7 @@ bun oem/scripts/rebrand.ts --check  # verify (CI-style, exits non-zero when work
 | config dir | `.craft-agent` → `.molink-agent` | sources, tests, bundled docs |
 | deep link scheme | `craftagents://` → `molink-workbench://` | TS under `apps/*/src`, `packages/*/src` (not `molink-oem`) |
 | agent identity | how the agent names itself / the app | `packages/shared/src/prompts/system.ts` (links upstream reference material without changing the assistant identity) |
-| commit trailer | `Co-Authored-By: MoLink Workbench <noreply@getmolinkapi.com>` | `system.ts` + its test |
+| commit trailer | `Co-Authored-By: MoLink Agent <noreply@getmolinkapi.com>` | `system.ts` + its test |
 | product names | user-visible "Craft Agents" strings | renderer pages/menus/notifications listed in the script |
 | backend label | "Craft Agents Backend" → "MoLink" | provider icons, AI settings, model picker, Pi and server connection setup |
 | recovery instructions | app name in static errors | agent errors, Pi and remote browser diagnostics |
@@ -46,6 +46,14 @@ URLs (attribution stays).
 ## 2. Hand patches (`// OEM:`)
 
 ### Identity, config dir, updates
+
+Windows upgrades from Workbench recognize the old executable only in the registered
+installation directory. Keep the app ID, updater feed, installer URL, protocol,
+launcher name and configuration directory unchanged. The main process restores
+the legacy Chromium profile via `oem/profile.ts`. Existing group keys match either
+name while newly created keys use MoLink Agent. Keep browser authorization compatible
+with the server's existing client ID. Re-run installer, launcher and brand tests
+after rebasing these hooks.
 | File | Change |
 |---|---|
 | `packages/shared/src/config/paths.ts` | `DEFAULT_CONFIG_DIR_NAME = '.molink-agent'` |
@@ -54,7 +62,7 @@ URLs (attribution stays).
 | `apps/electron/electron-builder.yml` | appId `com.getmolinkapi.workbench`, productName, copyright with attribution, generic publish URL `https://getmolinkapi.com/downloads/workbench`, artifact names, DMG title, NSIS zh_CN + shortcut names, PortableGit extraResource, signing/notarize notes |
 | `apps/electron/package.json` | package name, description, author, homepage and release version (kept in sync with `bun.lock`) |
 | `apps/electron/scripts/afterPack.cjs` + `apps/electron/resources/installer.nsh` | MoLink OEM Windows builds embed matching recovery data into `MoLinkLauncher.exe` before signing. NSIS shows a nonblocking notice only during explicit silent restarts. Keep the stock --force-run relaunch. NSIS migrates both shortcuts, the finish page and update relaunch to this launcher. To remove it, restore direct Electron targets and remove the build call together. |
-| `apps/electron/src/main/index.ts` | `app.setName('MoLink Workbench')`, Windows AppUserModelId; bundled Bun lookup also at `resources/vendor/bun` (Windows extraResource; upstream never found it); bundled Git Bash fallback |
+| `apps/electron/src/main/index.ts` | `app.setName(PRODUCT_NAME)`, Windows AppUserModelId; bundled Bun lookup also at `resources/vendor/bun` (Windows extraResource; upstream never found it); bundled Git Bash fallback |
 | `apps/electron/electron-builder.yml` (win `files`) + `apps/electron/scripts/afterPack.cjs` | installer slimming: `!vendor/**/*` stops a second PortableGit/Bun copy in `resources/app/vendor`; afterPack (win32) deletes the leftover `resources/app/vendor` when `resources/vendor/bun/bun.exe` exists. 0.16.5: 508 MB → 370 MB |
 | `apps/electron/scripts/build-win.ps1` | also builds and copies the Pi agent server bundle into `resources/pi-agent-server` (MoLink groups run on the Pi backend; without it every send threw "piServerPath not configured" — the Windows script builds main via esbuild and skipped `buildSubprocessServers`/`copyPiAgentServer` from `scripts/build/common.ts`). 0.16.3–0.16.6 affected |
 | `apps/electron/scripts/build-win.ps1` | also downloads uv 0.10.6 (checksum verified, same version as `scripts/build/common.ts`) into `resources/bin/win32-x64/uv.exe`. The document-tool wrappers (`pdf-tool`, `docx-tool`, `pptx-tool`, `xlsx-tool`, `markitdown`, `img-tool`) run `"%CRAFT_UV%" run --python 3.12 …` and fall back to bare `uv` on PATH, which a Windows user does not have, so reading a PDF failed. 0.16.3–0.16.7 affected. First use downloads the Python deps (~20 MB) into the user's own cache and needs network |

@@ -1,4 +1,8 @@
-# Workbench main-process integrations
+# MoLink Agent main-process integrations
+
+On Windows, `profile.ts` reuses an existing packaged Workbench profile before the
+first session is opened. Fresh installations use Electron's current product name.
+Remove the early hook from index.ts only after legacy profiles are migrated.
 
 `update-schedule.ts` owns the timer for packaged Workbench updates. The main process
 in `../auto-update.ts` starts it on the launch check, forwards updater state changes

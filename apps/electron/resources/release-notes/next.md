@@ -9,6 +9,8 @@ This file accumulates release notes for the next unreleased version. PRs that ad
 
 ## Improvements
 
+- MoLink Workbench is now MoLink Agent. Your existing sessions, account and Windows update channel stay in place.
+
 - **Windows updates** — When you choose to restart and update, a notice stays visible while the installer extracts files. Workbench opens automatically afterwards.
 - **MoLink identity** — Workbench now uses the MoLink icon and product name throughout the start screen, menus and sign-in flow. Offline announcements show the last saved MoLink feed.
 

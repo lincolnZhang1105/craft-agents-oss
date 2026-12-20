@@ -9,6 +9,11 @@ import { hostname, homedir } from 'os'
 import * as Sentry from '@sentry/electron/main'
 import { redactSensitiveHeadersInPlace, redactSensitiveKeysInPlace } from '@craft-agent/shared/utils'
 
+// MoLink OEM: keep the pre-rename Windows profile. Detach with oem/profile.ts.
+import { reuseWorkbenchProfile } from './oem/profile'
+import { PRODUCT_NAME, APP_ID } from '@molink/oem/brand'
+if (process.platform === 'win32') reuseWorkbenchProfile(app)
+
 // Initialize Sentry error tracking as early as possible after app import.
 // Only enabled in production (packaged) builds to avoid noise during development.
 // DSN is baked in at build time via esbuild --define (same pattern as OAuth secrets).
@@ -231,11 +236,11 @@ let messagingHandle: MessagingBootstrapHandle | null = null
 let pendingDeepLink: string | null = null
 
 // Set app name early (before app.whenReady) to ensure correct macOS menu bar title
-// Supports multi-instance dev: CRAFT_APP_NAME env var (e.g., "MoLink Workbench [1]")
+// Supports multi-instance dev: CRAFT_APP_NAME env var (e.g., "MoLink Agent [1]")
 // OEM: MoLink product name and Windows AppUserModelId (notifications, taskbar
 // grouping and the per-user install all key on these). Values: @molink/oem/brand.
-app.setName(process.env.CRAFT_APP_NAME || 'MoLink Workbench')
-if (process.platform === 'win32') app.setAppUserModelId('com.getmolinkapi.workbench')
+app.setName(process.env.CRAFT_APP_NAME || PRODUCT_NAME)
+if (process.platform === 'win32') app.setAppUserModelId(APP_ID)
 
 // Register as default protocol client for molink-workbench:// URLs
 // This must be done before app.whenReady() on some platforms
@@ -1196,7 +1201,7 @@ app.whenReady().then(async () => {
         type: 'error',
         title: 'Update failed',
         message: 'The update could not be installed.',
-        detail: 'MoLink Workbench will restart now. The update will be retried on the next launch.',
+        detail: 'MoLink Agent will restart now. The update will be retried on the next launch.',
       })
       app.relaunch()
       app.exit(0)

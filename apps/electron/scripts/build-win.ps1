@@ -10,7 +10,7 @@ $RootDir = Split-Path -Parent (Split-Path -Parent $ElectronDir)
 # Configuration
 $BunVersion = "bun-v1.3.9"  # Pinned version for reproducible builds
 
-Write-Host "=== Building MoLink Workbench Windows Installer using electron-builder ===" -ForegroundColor Cyan  # OEM
+Write-Host "=== Building MoLink Agent Windows Installer using electron-builder ===" -ForegroundColor Cyan  # OEM
 
 # Debug: System information
 Write-Host ""

@@ -12,7 +12,7 @@
  * - GET  /v1/models              API key                 -> { data: [{ id, ... }] }
  */
 
-import { MOLINK_ORIGIN } from './brand.ts'
+import { MOLINK_ORIGIN, PRODUCT_NAME } from './brand.ts'
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>
 
@@ -47,7 +47,7 @@ export type CheckinResult =
   | { state: 'disabled' | 'authorize' | 'error' | 'limited' }
 
 /** Name of the hidden per-group API key the client owns. */
-export const CLIENT_TOKEN_PREFIX = 'MoLink Workbench · '
+export const CLIENT_TOKEN_PREFIX = PRODUCT_NAME + ' · '
 
 /** new-api rejects token names over 50 characters. */
 export function clientTokenName(group: string): string {
@@ -207,11 +207,16 @@ export class MolinkRelayClient {
   /**
    * Returns the API key of the client's hidden token for `group`, creating the
    * token when it does not exist yet. The token is unlimited and never expires;
-   * it stays visible on the MoLink key page under its `MoLink Workbench · ` name.
+   * existing Workbench keys remain usable under their original names.
    */
   async ensureGroupKey(group: string): Promise<{ tokenId: number; key: string; created: boolean }> {
     const name = clientTokenName(group)
-    const findOwn = (tokens: MolinkToken[]) => tokens.find((t) => t.name === name && t.group === group && t.status === 1)
+    const legacyName = ('MoLink Workbench · ' + group).slice(0, 50)
+    const findOwn = (tokens: MolinkToken[]) => {
+      const matches = (t: MolinkToken) => t.group === group && t.status === 1
+      return tokens.find(t => t.name === name && matches(t))
+        ?? tokens.find(t => t.name === legacyName && matches(t))
+    }
     let token = findOwn(await this.listTokens())
     let created = false
     if (!token) {

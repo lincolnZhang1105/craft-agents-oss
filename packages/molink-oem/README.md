@@ -1,4 +1,7 @@
-# MoLink Workbench service and shared resources
+# MoLink Agent service and shared resources
+
+Reuse existing Workbench group keys after a rename. Prefer an active Agent key
+when both names exist for a group. Never rename or revoke keys on startup.
 
 The shared `reasoning.ts` policy matches model IDs for group sync, the renderer
 (including older saved groups) and the Pi subprocess. Extend it only when the

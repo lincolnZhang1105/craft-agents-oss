@@ -12,7 +12,7 @@ const resources = [
   'icudtl.dat', 'resources.pak', 'chrome_100_percent.pak',
   'chrome_200_percent.pak', 'snapshot_blob.bin', 'v8_context_snapshot.bin',
 ];
-const workbench = 'MoLink Workbench.exe';
+const workbench = 'MoLink Agent.exe';
 const launcher = 'MoLinkLauncher.exe';
 const entry = 'resources/app/dist/main.cjs';
 const original = file => Buffer.from('resource data: ' + file + '\0\x01\x02');

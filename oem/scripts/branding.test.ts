@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'bun:test'
 import { LOCALE_REGISTRY } from '../../packages/shared/src/i18n/registry'
 import { setupI18n } from '../../packages/shared/src/i18n/setupI18n'
@@ -26,7 +27,20 @@ test('runtime interpolation is not branded', () => {
 
 test('OAuth return page names the app the user will return to', () => {
   const page = generateCallbackPage({ title: 'Connected', isSuccess: true, deeplinkUrl: 'molink-workbench://auth' })
-  expect(page).toContain('<title>MoLink Workbench - Connected</title>')
-  expect(page).toContain('href="molink-workbench://auth" class="return-link">MoLink Workbench</a>')
+  expect(page).toContain('<title>MoLink Agent - Connected</title>')
+  expect(page).toContain('href="molink-workbench://auth" class="return-link">MoLink Agent</a>')
   expect(page).not.toContain('Craft Agent')
+})
+
+test('Agent packaging preserves the existing install and update identity', () => {
+  expect(PRODUCT_NAME).toBe('MoLink Agent')
+  const root = new URL('../../', import.meta.url)
+  const builder = readFileSync(new URL('apps/electron/electron-builder.yml', root), 'utf8').replaceAll('\r', '')
+  for (const key of ['productName', 'shortcutName', 'uninstallDisplayName']) {
+    expect(builder).toContain(key + ': ' + PRODUCT_NAME + '\n')
+  }
+  expect(builder).toContain('appId: com.getmolinkapi.workbench')
+  expect(builder).toContain('url: https://getmolinkapi.com/downloads/workbench')
+  const launcher = readFileSync(new URL('oem/windows-startup/Startup.cs', root), 'utf8')
+  expect(launcher).toContain('App = "' + PRODUCT_NAME + '.exe"')
 })

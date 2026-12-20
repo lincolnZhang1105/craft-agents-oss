@@ -9,6 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import type { Session } from '../../shared/types'
+import { PRODUCT_NAME } from '@molink/oem/brand' // MoLink OEM: identify the desktop app in fallback notifications
 import { RPC_CHANNELS } from '@craft-agent/shared/protocol'
 
 /**
@@ -229,7 +230,7 @@ export function useNotifications({
     const title = session.name || 'New message'
 
     // Get message preview (truncate if needed)
-    let body = messagePreview || 'MoLink Workbench has a new message for you'
+    let body = messagePreview || PRODUCT_NAME + ' has a new message for you'
     if (body.length > 100) {
       body = body.substring(0, 97) + '...'
     }

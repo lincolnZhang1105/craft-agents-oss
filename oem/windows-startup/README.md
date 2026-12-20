@@ -1,6 +1,8 @@
 # Windows startup repair
 
-The desktop and Start Menu links start MoLinkLauncher.exe next to MoLink Workbench.exe.
+The desktop and Start Menu links start MoLinkLauncher.exe next to MoLink Agent.exe.
+For an upgrade, the registered directory may still contain MoLink Workbench.exe.
+The profile, launcher path, app ID, update feed and download URL remain stable.
 Electron still handles single-instance behavior and updates. Existing shortcuts that point
 directly to Electron must be migrated by the installer. Direct launches of the main binary
 do not go through the launcher.

@@ -6,9 +6,9 @@
  */
 
 /** User-visible product name (Craft's trademark policy forbids "Craft" in a fork's name). */
-export const PRODUCT_NAME = 'MoLink Workbench'
+export const PRODUCT_NAME = 'MoLink Agent'
 /** Short name for constrained UI. */
-export const PRODUCT_SHORT_NAME = 'Workbench'
+export const PRODUCT_SHORT_NAME = 'Agent'
 export const APP_ID = 'com.getmolinkapi.workbench'
 /** Folder under the user's home, kept apart from the official `~/.craft-agent`. */
 export const CONFIG_DIR_NAME = '.molink-agent'

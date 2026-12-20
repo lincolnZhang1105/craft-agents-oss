@@ -1,4 +1,4 @@
-# Workbench renderer integrations
+# MoLink Agent renderer integrations
 
 Both model pickers use `thinking-menu.ts` to label the default and extra-high
 effort levels. The picker state reevaluates old MoLink groups by model ID.

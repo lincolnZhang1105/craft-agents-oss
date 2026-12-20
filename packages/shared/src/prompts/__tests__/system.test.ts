@@ -22,7 +22,8 @@ import { getBrowserToolEnabled } from '../../config/storage.ts'
 import { DOC_REFS } from '../../docs/index.ts'
 
 const GIT_CONVENTIONS_HEADING = '## Git Conventions'
-const CO_AUTHOR_TRAILER = 'Co-Authored-By: MoLink Workbench <noreply@getmolinkapi.com>'
+// MoLink OEM: verify the co-author identity set by oem/scripts/rebrand.ts.
+const CO_AUTHOR_TRAILER = 'Co-Authored-By: MoLink Agent <noreply@getmolinkapi.com>'
 
 describe('system prompt guidance', () => {
   it('keeps the default static prompt below the budget', () => {

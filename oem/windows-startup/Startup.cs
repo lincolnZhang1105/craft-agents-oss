@@ -15,7 +15,7 @@ namespace MoLink
 {
     internal static partial class Startup
     {
-        private const string App = "MoLink Workbench.exe";
+        private const string App = "MoLink Agent.exe";
         private const string Installer = "https://www.getmolinkapi.com/downloads/workbench/MoLink-Workbench-x64.exe";
 
         internal sealed class Asset
@@ -144,14 +144,14 @@ namespace MoLink
             if (error is IOException && ((error.HResult & 0xffff) == 32 || (error.HResult & 0xffff) == 33))
                 hint = "文件正被其他程序使用。请稍后点击“重试”。如果仍然打不开，请重启电脑。";
             using (var form = new Form {
-                Text = "MoLink Workbench", StartPosition = FormStartPosition.CenterScreen,
+                Text = "MoLink Agent", StartPosition = FormStartPosition.CenterScreen,
                 FormBorderStyle = FormBorderStyle.FixedDialog, MinimizeBox = false, MaximizeBox = false,
                 Font = new Font("Microsoft YaHei UI", 10),
                 AutoScaleDimensions = new SizeF(96, 96), AutoScaleMode = AutoScaleMode.Dpi,
                 ClientSize = new Size(480, 244), Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath)
             })
             {
-                var title = new Label { Text = "暂时无法启动 MoLink Workbench", AutoSize = true,
+                var title = new Label { Text = "暂时无法启动 MoLink Agent", AutoSize = true,
                     Font = new Font(form.Font, FontStyle.Bold), Location = new Point(20, 18) };
                 var body = new Label { Text = hint + "\n\n重新安装前请备份重要资料，不要先卸载。", UseMnemonic = false };
                 body.SetBounds(20, 54, 440, 98);
@@ -205,7 +205,7 @@ namespace MoLink
                     if (action == DialogResult.Yes)
                     {
                         try { Process.Start(new ProcessStartInfo(Installer) { UseShellExecute = true }); }
-                        catch (Exception) { MessageBox.Show("请在浏览器打开 getmolinkapi.com，进入「一键AI插件」下载。", "MoLink Workbench"); }
+                        catch (Exception) { MessageBox.Show("请在浏览器打开 getmolinkapi.com，进入「一键AI插件」下载。", "MoLink Agent"); }
                     }
                     return 1;
                 }
