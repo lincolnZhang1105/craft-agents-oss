@@ -63,6 +63,14 @@ URLs (attribution stays).
 | `apps/electron/src/renderer/components/app-shell/UpdateBanner.tsx` and `hooks/useUpdateChecker.ts` | Announce automatic download retries and report errors on a manual check. |
 | `apps/electron/resources/icon.{ico,icns,png}`, `source.png`, `src/renderer/oem/molink-logo.png` | MoLink icon from the site's 768 px logo (`getmolinkapi.com/assets/molink-logo.png`): rounded tile cropped out, upscaled to 1024 px; Windows/PNG full-bleed, icns on Apple's 824/1024 grid. `resources/Assets.car` (Craft's macOS 26 Liquid Glass icon) deleted, so `afterPack.cjs` skips it and macOS uses `icon.icns`; to get Liquid Glass back, build a MoLink `icon.icon` and compile it with `actool` on a Mac |
 
+### Check-in frame isolation
+
+`window-manager.ts` ignores aborted navigation and subframe failures for
+workspace recovery. An exact verification URL failure notifies only the owning
+window. `preload/bootstrap.ts` relays the empty signal to DailyCheckin via
+`src/oem/checkin-frame.ts`. When upgrading, keep the upstream main-frame guard
+if present and retain just the MoLink failure notification and retry UI.
+
 ### Windows tray and startup
 
 Craft v0.16.5 had no Electron tray. The fork owns the Windows controller under

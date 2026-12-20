@@ -1,40 +1,31 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { CalendarCheck, CalendarDays, Loader2 } from 'lucide-react'
-import { MOLINK_CHECKIN_WIDGET, MOLINK_ORIGIN } from '@molink/oem/brand'
+import { MOLINK_CHECKIN_WIDGET } from '@molink/oem/brand'
 import type { CheckinResult } from '@molink/oem/relay'
+import { bindVerification } from './checkin-verification'
 import { refreshMolinkStatus } from './molink-store'
 
-type MenuState = CheckinResult | { state: 'loading' | 'claiming' | 'verify' }
+type MenuState = CheckinResult | { state: 'loading' | 'claiming' | 'verify' | 'verificationFailed' }
 
 // Only the challenge runs in this frame. No account data crosses the MessagePort.
 function Verification({ onResult }: { onResult: (proof: string | null) => void }) {
   const { t } = useTranslation()
-  const port = useRef<MessagePort | null>(null)
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [loaded, setLoaded] = useState(false)
   const latest = useRef(onResult)
   latest.current = onResult
-  useEffect(() => {
-    const timeout = setTimeout(() => latest.current(null), 90_000)
-    return () => {
-      clearTimeout(timeout)
-      port.current?.close()
-    }
+  useLayoutEffect(() => {
+    if (frame.current) return bindVerification(frame.current, () => setLoaded(true), value => latest.current(value))
   }, [])
 
   return (
-    <iframe title={t('molink.checkin.verify')} src={MOLINK_CHECKIN_WIDGET}
-      className="mx-auto h-[150px] w-[160px] border-0" referrerPolicy="no-referrer"
-      sandbox="allow-scripts allow-same-origin"
-      onLoad={event => {
-        const { port1, port2 } = new MessageChannel()
-        port.current?.close()
-        port.current = port1
-        port1.onmessage = ({ data }) => {
-          port1.close()
-          latest.current(typeof data === 'string' && data.length > 0 && data.length <= 2048 ? data : null)
-        }
-        event.currentTarget.contentWindow?.postMessage('molink-checkin', MOLINK_ORIGIN, [port2])
-      }} />
+    <div className="space-y-1 py-1 text-center text-label-sm text-secondary">
+      <div role="status">{t(loaded ? 'molink.checkin.verify' : 'molink.checkin.verifying')}</div>
+      <iframe ref={frame} title={t('molink.checkin.verify')} src={MOLINK_CHECKIN_WIDGET}
+        className="mx-auto h-[150px] w-[160px] border-0" referrerPolicy="no-referrer"
+        sandbox="allow-scripts allow-same-origin" />
+    </div>
   )
 }
 
@@ -76,6 +67,7 @@ export function DailyCheckin({ accountId, onAuthorize }: { accountId: number; on
       if (result.turnstile) setResult({ state: 'verify' })
       else void claim()
     } else if (state === 'authorize') onAuthorize()
+    else if (state === 'verificationFailed') setResult({ state: 'verify' })
     else if (state === 'verify') setResult({ state: 'available', turnstile: true })
     else if (state === 'error' || state === 'limited') setResult({ state: 'loading' })
   }
@@ -98,11 +90,11 @@ export function DailyCheckin({ accountId, onAuthorize }: { accountId: number; on
       {(state === 'error' || state === 'authorize') && (
         <p role="status" className="px-2.5 pb-1 text-label-sm text-secondary">{t(`molink.checkin.${state}Hint`)}</p>
       )}
+      {state === 'verificationFailed' && (
+        <p role="status" className="px-2.5 pb-1 text-label-sm text-secondary">{t('molink.checkin.verifyHint')}</p>
+      )}
       {state === 'verify' && (
-        <div className="space-y-1 py-1 text-center text-label-sm text-secondary">
-          <div role="status">{t('molink.checkin.verify')}</div>
-          <Verification onResult={proof => proof ? void claim(proof) : setResult({ state: 'error' })} />
-        </div>
+        <Verification onResult={proof => proof ? void claim(proof) : setResult({ state: 'verificationFailed' })} />
       )}
     </div>
   )

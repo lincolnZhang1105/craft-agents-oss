@@ -17,6 +17,9 @@ Preserve keyboard navigation and keep private credentials out of rendered conten
 click submits once via `molink:checkin`. Only the Turnstile widget may load in
 the extra HTTPS frame allowed by `index.html`. Its private MessagePort carries
 a single proof. Never load the dashboard or pass a credential into the frame.
+The verification helper times out after 20 seconds for the initial load or
+90 seconds overall. A failure only offers a local retry. Close the private port
+on unmount, cancellation or completion. Never resubmit a claim automatically.
 Check authorization, duplicate claims, cancelled verification and balance refresh.
 
 Run `bun test ./apps/electron/src/renderer/oem` and `bun run typecheck:electron`

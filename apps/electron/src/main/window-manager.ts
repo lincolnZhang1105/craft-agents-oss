@@ -13,6 +13,8 @@ import { RPC_CHANNELS, type WindowCloseRequestSource } from '../shared/types'
 import type { SavedWindow } from './window-state'
 // MoLink OEM: remove both tray calls to restore upstream destroy/focus behavior.
 import { hideLastWindow, revealTrayWindow } from './oem/tray-window'
+import { MOLINK_CHECKIN_WIDGET } from '@molink/oem/brand'
+import { CHECKIN_FRAME_FAILED } from '../oem/checkin-frame'
 
 // Vite dev server URL for hot reload
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
@@ -382,7 +384,14 @@ export class WindowManager {
     // In dev mode, retry the Vite dev server (it may not be ready yet) instead of falling back
     // to file:// which doesn't exist during development.
     let failLoadRetries = 0
-    window.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
+    window.webContents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      // A cancelled navigation (ERR_ABORTED) or a failed child frame must never reset the workspace.
+      if (errorCode === -3 || window.isDestroyed() || window.webContents.isDestroyed()) return
+      if (!isMainFrame) {
+        // MoLink OEM: remove only this notification when detaching DailyCheckin.
+        if (validatedURL === MOLINK_CHECKIN_WIDGET) window.webContents.send(CHECKIN_FRAME_FAILED)
+        return
+      }
       windowLog.warn('Failed to load renderer:', errorCode, errorDescription)
       if (VITE_DEV_SERVER_URL && failLoadRetries < 5) {
         failLoadRetries++

@@ -20,6 +20,7 @@ import '@sentry/electron/preload'
 import { contextBridge, ipcRenderer, shell, webUtils } from 'electron'
 // MoLink OEM: Windows-only tray IPC. Remove this binding with the two tray consumers.
 import { createTrayBridge } from '../oem/tray-bridge'
+import { CHECKIN_FRAME_FAILED } from '../oem/checkin-frame'
 import { WsRpcClient, type TransportConnectionState } from '../transport/client'
 import { RoutedClient } from '../transport/routed-client'
 import { buildClientApi } from '../transport/build-api'
@@ -523,6 +524,10 @@ const WINDOW_VIBRANCY_ARG = '--craft-window-vibrancy='
 }
 
 contextBridge.exposeInMainWorld('electronAPI', api)
+// MoLink OEM: relay only a failure signal to DailyCheckin. Remove with the window-manager notification.
+if (process.isMainFrame) {
+  ipcRenderer.on(CHECKIN_FRAME_FAILED, () => window.dispatchEvent(new Event(CHECKIN_FRAME_FAILED)))
+}
 if (process.platform === 'win32' && process.isMainFrame) {
   contextBridge.exposeInMainWorld('molinkTray', createTrayBridge(ipcRenderer))
 }

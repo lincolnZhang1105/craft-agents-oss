@@ -8,6 +8,14 @@ in sync with this document, OEM_PATCHES.md and the tests.
 
 Run `bun test ./apps/electron/src/main/oem` and `bun run typecheck:electron` from the repository root.
 
+## Window load recovery
+
+In `../window-manager.ts`, recover only a failed main frame. An aborted
+navigation or child frame failure must not reload the workspace. Only the
+check-in frame URL gets a payload-free failure notification. Run
+`bun test --isolate ./apps/electron/src/main/oem/window-recovery.test.ts`
+to exercise the listener with the Electron module replaced for this test.
+
 ## Windows tray
 
 `windows-tray.ts` owns the native tray, icon, settings and managed-window IPC.
