@@ -1,5 +1,9 @@
 # MoLink Workbench service and shared resources
 
+The shared `reasoning.ts` policy matches model IDs for group sync, the renderer
+(including older saved groups) and the Pi subprocess. Extend it only when the
+relay accepts all five effort levels for a family.
+
 The package exports brand and locale constants, relay/account clients, browser
 authorization and login coordination, image sources and announcements through
 the subpaths in package.json. Keep these modules independent of Electron and Craft.

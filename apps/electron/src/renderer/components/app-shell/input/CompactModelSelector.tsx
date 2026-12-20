@@ -37,6 +37,7 @@ import {
 } from '@craft-agent/shared/agent/thinking-levels'
 import { ConnectionIcon } from '@/components/icons/ConnectionIcon'
 import { stripPiPrefixForDisplay } from './model-picker-helpers'
+import { molinkThinkingLevels } from '@/oem/thinking-menu' // MoLink OEM: match desktop effort choices
 import { useModelPickerState } from './useModelPickerState'
 import { getContextDisplay, getContextDisplayLabels, type ContextStatus } from './context-display'
 import { useModelVisionToggle } from './useModelVisionToggle'
@@ -102,6 +103,8 @@ export function CompactModelSelector({
     connectionUnavailable,
   })
 
+  const molinkLevels = molinkThinkingLevels(effectiveConnectionDetails?.slug)
+  const availableThinkingLevels = molinkLevels ?? THINKING_LEVELS
   const showConnectionIcon =
     !!effectiveConnectionDetails &&
     llmConnections.length > 1 &&
@@ -391,13 +394,13 @@ export function CompactModelSelector({
           )}
 
           {/* === Thinking section === */}
-          {THINKING_LEVELS.length > 0 && pickerMode !== 'unavailable' && (
+          {availableThinkingLevels.length > 0 && pickerMode !== 'unavailable' && (
             <>
               <div className={SHEET_SECTION}>
-                {t('chat.modelPicker.thinkingSection')}
+                {t(molinkLevels ? 'molink.thinking.label' : 'chat.modelPicker.thinkingSection')}
               </div>
-              {THINKING_LEVELS.map(({ id, nameKey, descriptionKey }) => {
-                const isSelected = thinkingLevel === id
+              {availableThinkingLevels.map(({ id, nameKey, descriptionKey }) => {
+                const isSelected = !(molinkLevels && thinkingDisabled) && thinkingLevel === id
                 return (
                   <DrawerClose asChild key={id}>
                     <button

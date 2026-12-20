@@ -9,6 +9,7 @@ import {
 import { derivePickerMode, type PickerMode } from './picker-mode'
 import { groupConnectionsByProvider, stripPiPrefixForDisplay } from './model-picker-helpers'
 import { isMolinkConnectionSlug } from '@molink/oem/account' // OEM
+import { molinkThinkingDisabled } from '@/oem/thinking-menu' // MoLink OEM: ignore stale group capabilities
 import { useMolinkStatus } from '@/oem/molink-store' // OEM
 
 export interface ModelPickerStateInput {
@@ -94,8 +95,9 @@ export function useModelPickerState({
 
   const thinkingDisabled = React.useMemo(() => {
     const model = availableModels.find(m => typeof m !== 'string' && m.id === currentModel)
-    return typeof model !== 'string' && model?.supportsThinking === false
-  }, [availableModels, currentModel])
+    const disabled = typeof model !== 'string' && model?.supportsThinking === false
+    return molinkThinkingDisabled(effectiveConnectionDetails?.slug, connectionDefaultModel ?? currentModel, disabled)
+  }, [availableModels, currentModel, effectiveConnectionDetails, connectionDefaultModel])
 
   // The full name, not the short one
   const currentModelDisplayName = React.useMemo(() => {

@@ -22,6 +22,8 @@ import { homedir } from 'node:os';
 
 // MoLink OEM: pass Workbench's Windows Bash selection to Pi. To detach,
 // restore the SDK import and createBashToolDefinition(cwd) in builtinDefs.
+// MoLink OEM: remove these hooks with oem/reasoning.ts to restore custom endpoint defaults.
+import { isMolinkEndpoint, molinkReasoningOverrides, restoreMolinkThinking } from './oem/reasoning.ts';
 import { createWorkbenchBashTool } from './oem/bash.ts';
 
 // Pi SDK
@@ -515,15 +517,18 @@ function registerCustomEndpointModels(
     apiKey: resolveCustomEndpointApiKey(),
     api,
     authHeader: true,
-    models: allIds.map(id => buildCustomEndpointModelDef(
-      id,
-      {
-        supportsImages: initConfig?.customEndpoint?.supportsImages === true,
-        maxTokens: initConfig?.customEndpoint?.maxTokens,
-      },
-      customModelOverrides.get(id),
-      api,
-    )),
+    models: allIds.map(id => ({
+      ...buildCustomEndpointModelDef(
+        id,
+        {
+          supportsImages: initConfig?.customEndpoint?.supportsImages === true,
+          maxTokens: initConfig?.customEndpoint?.maxTokens,
+        },
+        customModelOverrides.get(id),
+        api,
+      ),
+      ...molinkReasoningOverrides(baseUrl, api, id),
+    })),
   });
   debugLog(`Registered custom endpoint: ${baseUrl} with ${allIds.length} model(s) [${allIds.join(', ')}], api: ${api}`);
 }
@@ -804,6 +809,7 @@ async function ensureSession(): Promise<AgentSession> {
   if (!sessionOptions.model && session.model) {
     debugLog(`Session runs on the Pi SDK's default model: ${session.model.provider}/${session.model.id}`);
   }
+  restoreMolinkThinking(session, piThinkingLevel);
   piSession = session;
   piSessionPromptOverride = systemPromptOverride;
 
@@ -1769,6 +1775,7 @@ async function handleUpdateRuntimeConfig(msg: RuntimeConfigUpdateMessage): Promi
       }
 
       await piSession.setModel(piModel);
+      if (initConfig) restoreMolinkThinking(piSession, THINKING_TO_PI[initConfig.thinkingLevel as keyof typeof THINKING_TO_PI]);
       setInterceptorApiHints(piModel as { api?: string; provider?: string; baseUrl?: string });
       debugLog(`[runtime_config] Updated runtime config and active model: ${piModel.provider}/${piModel.id}`);
     } else {
@@ -1807,6 +1814,7 @@ async function handleSetModel(msg: Extract<InboundMessage, { type: 'set_model' }
   }
   try {
     await piSession.setModel(piModel);
+    if (initConfig) restoreMolinkThinking(piSession, THINKING_TO_PI[initConfig.thinkingLevel as keyof typeof THINKING_TO_PI]);
     setInterceptorApiHints(piModel as { api?: string; provider?: string; baseUrl?: string });
     // Keep initConfig.model current so downstream consumers that read it (e.g. the web-search
     // provider's model derivation, #1023) reflect the switch — setModel alone didn't update it.
@@ -1821,16 +1829,17 @@ async function handleSetModel(msg: Extract<InboundMessage, { type: 'set_model' }
 async function handleSetThinkingLevel(msg: Extract<InboundMessage, { type: 'set_thinking_level' }>): Promise<void> {
   debugLog(`[set_thinking_level] Received: ${msg.level}`);
 
-  if (!piSession) {
-    debugLog('[set_thinking_level] No active session, ignoring');
-    return;
-  }
-
   const piLevel = THINKING_TO_PI[msg.level as keyof typeof THINKING_TO_PI];
   if (!piLevel) {
     debugLog(`[set_thinking_level] No Pi mapping for level: ${msg.level}`);
     return;
   }
+
+  // MoLink OEM: keep the selection through session recreation and model switches.
+  if (initConfig && isMolinkEndpoint(initConfig.baseUrl, initConfig.customEndpoint?.api)) {
+    initConfig.thinkingLevel = msg.level;
+  }
+  if (!piSession) return;
 
   try {
     piSession.setThinkingLevel(piLevel);

@@ -4,6 +4,7 @@ This file accumulates release notes for the next unreleased version. PRs that ad
 
 ## Features
 
+- MoLink users can choose the reasoning effort for supported models in the model picker, or leave it at the model default.
 - **MoLink account** — See your sign-in status and available balance at the bottom of the sidebar. Open the row to view groups, refresh your account, sign in again or top up.
 
 ## Improvements

@@ -25,6 +25,7 @@ import type { PickerMode } from './picker-mode'
 import type { ToggleModelVision } from './useModelVisionToggle'
 import type { getContextDisplay, getContextDisplayLabels } from './context-display'
 import { COMPOSER_CHIP } from './composer-styles'
+import { molinkThinkingLevels } from '@/oem/thinking-menu' // MoLink OEM: reflect relay effort semantics
 import { MolinkGroupMenuSection } from '@/oem/MolinkGroupMenuSection' // OEM
 import { isMolinkConnectionSlug } from '@molink/oem/account' // OEM
 
@@ -137,7 +138,11 @@ export function ComposerModelMenu({
   triggerClassName,
 }: ComposerModelMenuProps) {
   const { t } = useTranslation()
-  const availableThinkingLevels = THINKING_LEVELS
+  const molinkLevels = molinkThinkingLevels(effectiveConnectionDetails?.slug)
+  const availableThinkingLevels = molinkLevels ?? THINKING_LEVELS
+  const thinkingName = molinkLevels && thinkingDisabled
+    ? 'molink.thinking.label'
+    : molinkLevels?.find(level => level.id === thinkingLevel)?.nameKey ?? getThinkingLevelNameKey(thinkingLevel)
 
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange} modal={modal}>
@@ -390,8 +395,8 @@ export function ComposerModelMenu({
             <DropdownMenuSub>
               <StyledDropdownMenuSubTrigger disabled={thinkingDisabled} className={cn('flex items-center justify-between py-1.5', thinkingDisabled && 'cursor-not-allowed')}>
                 <div className="flex-1 text-left">
-                  <div className={cn(ITEM_NAME, thinkingDisabled && 'text-disabled')}>{t(getThinkingLevelNameKey(thinkingLevel))}</div>
-                  <div className={cn(ITEM_DESCRIPTION, thinkingDisabled && 'text-disabled')}>{thinkingDisabled ? t('thinking.notSupported') : t('thinking.extendedDesc')}</div>
+                  <div className={cn(ITEM_NAME, thinkingDisabled && 'text-disabled')}>{t(thinkingName)}</div>
+                  <div className={cn(ITEM_DESCRIPTION, thinkingDisabled && 'text-disabled')}>{thinkingDisabled ? t('thinking.notSupported') : t(molinkLevels ? 'molink.thinking.label' : 'thinking.extendedDesc')}</div>
                 </div>
               </StyledDropdownMenuSubTrigger>
               <StyledDropdownMenuSubContent className="min-w-[220px]">

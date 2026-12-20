@@ -1,5 +1,9 @@
 # Workbench renderer integrations
 
+Both model pickers use `thinking-menu.ts` to label the default and extra-high
+effort levels. The picker state reevaluates old MoLink groups by model ID.
+Other connections retain the upstream capability flags and labels.
+
 The sidebar account row, composer balance and model picker use one window-local
 `molink-store.ts` and the existing MoLink RPC. The login step and sidebar share
 `molink-login.ts` for browser approval. Only the server owns credentials.

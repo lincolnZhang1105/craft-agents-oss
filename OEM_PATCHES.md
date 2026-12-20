@@ -144,6 +144,12 @@ Root cause: i18next's `getBestMatchFromCodes` scans the whole OS language list
 | `apps/electron/src/renderer/index.css` | Include renderer OEM components in the Tailwind scan. |
 | `packages/shared/src/config/llm-connections.ts` | `findSmallModel` → `pickMiniModel` for MoLink connections |
 
+### Reasoning effort
+
+- `packages/molink-oem/src/reasoning.ts` supplies the shared model policy for account sync, both pickers and Pi.
+- `useModelPickerState.ts` ignores legacy disabled flags for MoLink groups. `ComposerModelMenu.tsx` and `CompactModelSelector.tsx` use `renderer/oem/thinking-menu.ts` for relay-specific labels.
+- `packages/pi-agent-server/src/index.ts` uses `oem/reasoning.ts` on registration, session creation, model switches and effort changes. Remove those hooks together to detach. Verify every effort via the offline Pi payload test after upstream SDK changes.
+
 ### Built-in image generation (MCP source `molink-image`)
 | File | Change |
 |---|---|

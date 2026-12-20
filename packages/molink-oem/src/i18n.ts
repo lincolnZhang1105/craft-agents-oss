@@ -66,6 +66,10 @@ export function markLanguageUserPicked(storage: Pick<Storage, 'setItem'> | undef
  */
 export const MOLINK_MESSAGES: Record<string, Record<string, string>> = {
   'zh-Hans': {
+    'molink.thinking.label': '推理强度',
+    'molink.thinking.default': '模型默认',
+    'molink.thinking.defaultDesc': '不指定推理强度，由模型决定',
+    'molink.thinking.xhighDesc': '适用于需要深入推理的长任务',
     'molink.login.title': '登录 MoLink',
     'molink.login.description': '用 MoLink 账号登录后即可使用，余额、分组和模型都和网站同步。',
     'molink.login.browser': '在浏览器中登录',
@@ -137,6 +141,10 @@ export const MOLINK_MESSAGES: Record<string, Record<string, string>> = {
     'molink.update.restart': '立即更新',
   },
   en: {
+    'molink.thinking.label': 'Reasoning effort',
+    'molink.thinking.default': 'Model default',
+    'molink.thinking.defaultDesc': 'Let the model choose its reasoning effort',
+    'molink.thinking.xhighDesc': 'Deeper reasoning for long, complex tasks',
     'molink.login.title': 'Sign in to MoLink',
     'molink.login.description': 'Sign in with your MoLink account. Balance, groups and models stay in sync with the website.',
     'molink.login.browser': 'Sign in with browser',

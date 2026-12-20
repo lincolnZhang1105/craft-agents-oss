@@ -11,6 +11,7 @@
  * Craft dependencies are injected (`MolinkHost`) so this file stays free of
  * Craft imports and is unit-testable.
  */
+import { supportsMolinkReasoning } from './reasoning.ts'
 import { MOLINK_API_BASE_URL, MOLINK_ORIGIN } from './brand.ts'
 import {
   MolinkRelayClient,
@@ -105,7 +106,7 @@ export function toModelDefinitions(ids: string[]): MolinkConnectionSpec['models'
       provider: 'pi' as const,
       contextWindow: /claude|gemini|gpt-4\.1|gpt-5/i.test(id) ? 200_000 : 131_072,
       supportsImages: guessSupportsImages(id),
-      supportsThinking: false,
+      supportsThinking: supportsMolinkReasoning(id),
     }))
 }
 

@@ -1,4 +1,13 @@
-# Windows Bash for MoLink Workbench
+# Pi integrations for MoLink Workbench
+
+## Reasoning effort
+
+`reasoning.ts` adds Pi reasoning metadata only to supported models at the MoLink
+chat completions endpoint. Reapply the session choice on startup and after either
+model-switch path. Remove the registration, restore and preference hooks in
+`../index.ts` together. The payload test stops before network transport.
+
+## Windows Bash
 
 The Pi server registers this factory in ../index.ts before applying the normal tool hooks.
 Electron selects a configured or bundled Git Bash. The Pi subprocess inherits that selection
